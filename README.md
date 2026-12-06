@@ -109,10 +109,6 @@ Artifacts are written to `data/processed/`, `reports/`, and `artifacts/` (`artif
    ```
    Open `http://localhost:3000`.
 
-### Option B — Streamlit Prototype
-
-```powershell
-.\.venv\Scripts\streamlit.exe run app.py
 ```
 
 ### Option C — End-to-End CLI Demo
