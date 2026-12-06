@@ -71,7 +71,12 @@ def load_candidate_snapshot(
     as_of_date: pd.Timestamp | str | None = None,
 ) -> pd.DataFrame:
     """Return latest known observation per active (Model, length) up to as_of_date."""
-    root = project_root or Path(__file__).resolve().parents[2]
+    root = (project_root or Path(__file__).resolve().parents[2]).resolve()
+    cache_key = (str(root), length_bucket, str(as_of_date) if as_of_date is not None else "")
+    cached = _SNAPSHOT_CACHE.get(cache_key)
+    if cached is not None:
+        return cached.copy()
+
     feat_df = pd.read_parquet(root / "data" / "processed" / "features_energy.parquet")
     clean_df = pd.read_parquet(root / "data" / "processed" / "environmental_clean.parquet")
 
@@ -85,7 +90,8 @@ def load_candidate_snapshot(
 
     feat_len = feat_df[feat_df["length"] == length_bucket].copy()
     if feat_len.empty:
-        return feat_len
+        _SNAPSHOT_CACHE[cache_key] = feat_len
+        return feat_len.copy()
 
     # Keep API variants separate when the source reports them independently.
     latest_date = feat_len["SnapshotDate"].max()
@@ -105,5 +111,9 @@ def load_candidate_snapshot(
         on=["Model", "API ID"],
         how="left",
         suffixes=("", "_q"),
-    )
-    return merged.reset_index(drop=True)
+    ).reset_index(drop=True)
+    _SNAPSHOT_CACHE[cache_key] = merged
+    return merged.copy()
+
+
+_SNAPSHOT_CACHE: dict[tuple[str, str, str], pd.DataFrame] = {}

@@ -1,28 +1,39 @@
-"""Phase 7 LLM router in deterministic simulation mode with explicit fallback."""
+"""Phase 7 LLM router supporting live Groq/OpenRouter calls and deterministic simulation."""
 
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Iterable
+from typing import Iterable, Optional
 
 from src.decision.constraints import UserPreferences
 from src.decision.optimizer import DecisionResult
+from src.router.providers import (
+    ProviderCallError,
+    call_provider_chat,
+    configured_providers,
+    resolve_provider_targets,
+)
 
 
 @dataclass(frozen=True)
 class RouterResponse:
-    status: str  # "SIMULATED_OK" | "FALLBACK_SIMULATED_OK" | "REFUSED"
-    used_model: str | None
-    used_api_id: str | None
-    originally_recommended_model: str | None
+    status: str  # "LIVE_OK" | "FALLBACK_LIVE_OK" | "SIMULATED_OK" | "FALLBACK_SIMULATED_OK" | "REFUSED"
+    used_model: Optional[str]
+    used_api_id: Optional[str]
+    originally_recommended_model: Optional[str]
     fallback_triggered: bool
-    fallback_reason: str | None
+    fallback_reason: Optional[str]
     client_latency_ms: float
     timestamp_utc: str
     response_text: str
     provenance: str
+    live_call: bool = False
+    provider: Optional[str] = None
+    provider_model_id: Optional[str] = None
+    prompt_tokens: Optional[int] = None
+    completion_tokens: Optional[int] = None
 
 
 def simulate_route_and_generate(
@@ -33,6 +44,25 @@ def simulate_route_and_generate(
     max_tokens: int = 512,
 ) -> RouterResponse:
     """Simulate LLM routing using DecisionResult with explicit unavailability fallback."""
+    return route_and_generate(
+        prompt=prompt,
+        decision=decision,
+        prefs=prefs,
+        unavailable_models=unavailable_models,
+        max_tokens=max_tokens,
+        execution_mode="simulation",
+    )
+
+
+def route_and_generate(
+    prompt: str,
+    decision: DecisionResult,
+    prefs: UserPreferences,
+    unavailable_models: Iterable[str] = (),
+    max_tokens: int = 512,
+    execution_mode: str = "auto",  # "auto" | "live" | "simulation"
+) -> RouterResponse:
+    """Route to live Groq/OpenRouter APIs (with feasible fallback) or simulation mode."""
     t0 = time.perf_counter()
     unavailable = set(unavailable_models)
     ts = datetime.now(timezone.utc).isoformat()
@@ -76,6 +106,72 @@ def simulate_route_and_generate(
             provenance="deterministic_fallback_refusal",
         )
 
+    use_live = execution_mode == "live" or (
+        execution_mode == "auto" and len(configured_providers()) > 0
+    )
+
+    if use_live:
+        errors: list[str] = []
+        for _, candidate in available_feasible.iterrows():
+            cand_model = str(candidate["Model"])
+            cand_api_id = str(candidate["API ID"])
+            cand_company = str(candidate["Company"])
+            targets = resolve_provider_targets(cand_model, cand_api_id, cand_company)
+            if not targets:
+                errors.append(f"{cand_model}: no configured provider target")
+                continue
+
+            for target in targets:
+                try:
+                    res = call_provider_chat(
+                        target=target,
+                        prompt=prompt,
+                        reasoning_level=prefs.reasoning_level,
+                        max_tokens=max_tokens,
+                    )
+                    fb_triggered = cand_model != decision.recommended_model or bool(errors)
+                    fb_reason = (
+                        f"Fallback to '{cand_model}' via {res.provider} ({res.model_slug}): "
+                        + "; ".join(errors[:2])
+                        if fb_triggered
+                        else None
+                    )
+                    return RouterResponse(
+                        status="FALLBACK_LIVE_OK" if fb_triggered else "LIVE_OK",
+                        used_model=cand_model,
+                        used_api_id=cand_api_id,
+                        originally_recommended_model=decision.recommended_model,
+                        fallback_triggered=fb_triggered,
+                        fallback_reason=fb_reason,
+                        client_latency_ms=res.client_latency_ms,
+                        timestamp_utc=ts,
+                        response_text=res.content,
+                        provenance=f"live_api_{res.provider}_response_with_snapshot_impact_estimates",
+                        live_call=True,
+                        provider=res.provider,
+                        provider_model_id=res.model_slug,
+                        prompt_tokens=res.prompt_tokens,
+                        completion_tokens=res.completion_tokens,
+                    )
+                except ProviderCallError as exc:
+                    errors.append(f"{cand_model} [{target.provider}/{target.model_slug}]: {exc}")
+
+        if execution_mode == "live":
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            return RouterResponse(
+                status="REFUSED",
+                used_model=None,
+                used_api_id=None,
+                originally_recommended_model=decision.recommended_model,
+                fallback_triggered=True,
+                fallback_reason="All live provider calls failed: " + " | ".join(errors[:3]),
+                client_latency_ms=elapsed_ms,
+                timestamp_utc=ts,
+                response_text="Live routing failed for all feasible candidates:\n" + "\n".join(errors[:5]),
+                provenance="live_provider_error_refusal",
+            )
+
+    # Simulation mode (or auto mode with no configured API keys)
     chosen = available_feasible.iloc[0]
     chosen_model = str(chosen["Model"])
     chosen_api_id = str(chosen["API ID"])

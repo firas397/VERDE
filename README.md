@@ -65,6 +65,25 @@ Some checked-in forecast reports predate the origin-only evaluation protocol and
 
 Run the app after the prompt analyzer artifact has been generated:
 
+### Option A — FastAPI Backend + Next.js Frontend (Recommended)
+
+1. **Start the FastAPI REST API** (from the repository root):
+   ```powershell
+   .\.venv\Scripts\uvicorn.exe src.api.main:app --reload --port 8000
+   ```
+   Interactive OpenAPI docs are available at `http://localhost:8000/docs`.
+
+2. **Start the Next.js TypeScript Frontend** (requires Node.js 20+):
+   ```powershell
+   cd frontend
+   copy .env.local.example .env.local
+   npm install
+   npm run dev
+   ```
+   Open `http://localhost:3000`.
+
+### Option B — Legacy Streamlit Prototype
+
 ```powershell
 streamlit run app.py
 ```
@@ -90,7 +109,9 @@ src/
   evaluation/    # rolling-origin evaluation and intervals
   decision/      # PromptProfile, constraints, catalog, deterministic selector
   router/        # simulation-only routing
-tests/           # Python tests
+  api/           # FastAPI REST backend (schemas, service, endpoints)
+frontend/        # Next.js + TypeScript + Tailwind web interface
+tests/           # Python unit and API integration tests
 data/            # supplied raw and derived datasets
 reports/         # audit, training, and evaluation outputs
 ```
