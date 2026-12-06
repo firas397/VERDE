@@ -98,7 +98,7 @@ def simulate_route_and_generate(
         f"Domain: {decision.domain} | Bucket: {decision.prompt_length_bucket} | "
         f"Reasoning: {prefs.reasoning_level} | max_tokens: {max_tokens}\n"
         f"Prompt preview: \"{preview}{'...' if len(prompt.strip()) > 140 else ''}\"\n\n"
-        f"Estimated per-request impact (ML + documented infra factors):\n"
+        f"Snapshot-based per-request impact (documented infra factors):\n"
         f"- Energy: {chosen['pred_energy_wh']:.3f} Wh "
         f"[{chosen['pred_energy_low_wh']:.3f}, {chosen['pred_energy_high_wh']:.3f}] Wh\n"
         f"- TTFT:   {chosen['pred_latency_s']:.2f} s "
@@ -118,5 +118,5 @@ def simulate_route_and_generate(
         client_latency_ms=elapsed_ms,
         timestamp_utc=ts,
         response_text=sim_text,
-        provenance="simulated_router_with_ml_and_catalog_estimates",
+        provenance="simulated_router_with_snapshot_catalog_values",
     )

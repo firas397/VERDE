@@ -39,74 +39,388 @@
       9006
     ]
   },
-  "conformal_quantiles_90": {
-    "__global__": {
-      "q_low": -1.878835268490829,
-      "q_high": 1.9231966913564962
+  "forecast_interval_quantiles_90": {
+    "30": {
+      "Baseline-Persistence": {
+        "__pooled__": {
+          "q_low": -10.937999999999997,
+          "q_high": 5.3100000000000005,
+          "calibration_rows": 6365.0
+        },
+        "Extra Long": {
+          "q_low": -12.63399999999999,
+          "q_high": 16.85399999999977,
+          "calibration_rows": 867.0
+        },
+        "Long": {
+          "q_low": -8.510000000000005,
+          "q_high": 5.185999999999994,
+          "calibration_rows": 2677.0
+        },
+        "Medium": {
+          "q_low": -8.45,
+          "q_high": 5.300000000000011,
+          "calibration_rows": 2241.0
+        },
+        "Short": {
+          "q_low": -22.9345,
+          "q_high": 3.6819999999999977,
+          "calibration_rows": 580.0
+        }
+      },
+      "Ridge(alpha=100.0)": {
+        "__pooled__": {
+          "q_low": -13.99981394090995,
+          "q_high": 12.267402305958974,
+          "calibration_rows": 6365.0
+        },
+        "Extra Long": {
+          "q_low": -2.1879541897132784,
+          "q_high": 25.135354933180892,
+          "calibration_rows": 867.0
+        },
+        "Long": {
+          "q_low": -14.655166821988985,
+          "q_high": 8.717564203646974,
+          "calibration_rows": 2677.0
+        },
+        "Medium": {
+          "q_low": -15.552259790182468,
+          "q_high": 7.450844540361471,
+          "calibration_rows": 2241.0
+        },
+        "Short": {
+          "q_low": -14.01992574829114,
+          "q_high": 9.655496386076273,
+          "calibration_rows": 580.0
+        }
+      }
     },
-    "Extra Long": {
-      "q_low": -2.6446433266815093,
-      "q_high": 4.321886213363266
+    "60": {
+      "Baseline-Persistence": {
+        "__pooled__": {
+          "q_low": -10.449999999999996,
+          "q_high": 7.34,
+          "calibration_rows": 3269.0
+        },
+        "Extra Long": {
+          "q_low": -19.6,
+          "q_high": 36.31,
+          "calibration_rows": 306.0
+        },
+        "Long": {
+          "q_low": -6.3939999999999895,
+          "q_high": 5.699999999999999,
+          "calibration_rows": 2028.0
+        },
+        "Medium": {
+          "q_low": -10.449999999999996,
+          "q_high": 6.930000000000001,
+          "calibration_rows": 935.0
+        }
+      },
+      "Ridge(alpha=100.0)": {
+        "__pooled__": {
+          "q_low": -14.237340422828188,
+          "q_high": 19.43067557572156,
+          "calibration_rows": 3269.0
+        },
+        "Extra Long": {
+          "q_low": -2.706181150830801,
+          "q_high": 33.277984716821265,
+          "calibration_rows": 306.0
+        },
+        "Long": {
+          "q_low": -13.620422837297742,
+          "q_high": 13.033340552317775,
+          "calibration_rows": 2028.0
+        },
+        "Medium": {
+          "q_low": -18.168672837250053,
+          "q_high": 11.242487077620055,
+          "calibration_rows": 935.0
+        }
+      }
     },
-    "Long": {
-      "q_low": -1.8161331702593975,
-      "q_high": 1.5439970798599738
-    },
-    "Medium": {
-      "q_low": -1.2569021140036898,
-      "q_high": 1.2300285244772255
+    "90": {
+      "Baseline-Persistence": {
+        "__pooled__": {
+          "q_low": -3.2799999999999994,
+          "q_high": 2.6799999999999997,
+          "calibration_rows": 1716.0
+        },
+        "Long": {
+          "q_low": -3.2799999999999994,
+          "q_high": 2.6799999999999997,
+          "calibration_rows": 1716.0
+        }
+      },
+      "Ridge(alpha=100.0)": {
+        "__pooled__": {
+          "q_low": -14.858547962235956,
+          "q_high": 6.079144892308705,
+          "calibration_rows": 1716.0
+        },
+        "Long": {
+          "q_low": -14.858547962235956,
+          "q_high": 6.079144892308705,
+          "calibration_rows": 1716.0
+        }
+      }
     }
   },
-  "test_uncertainty_all": {
-    "segment_by": "ALL",
-    "segment_value": "ALL",
-    "n": 9006,
-    "empirical_coverage": 0.9299355984898956,
-    "mean_width_wh": 2.9681581113312836,
-    "median_width_wh": 3.3601302501193686
+  "forecast_interval_calibration_summary": [
+    {
+      "horizon_days": 30,
+      "model": "Baseline-Persistence",
+      "length": "Long",
+      "calibration_rows": 2677,
+      "evaluation_rows": 1716,
+      "q_low": -8.510000000000005,
+      "q_high": 5.185999999999994,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 10.197923076923072
+    },
+    {
+      "horizon_days": 30,
+      "model": "Baseline-Persistence",
+      "length": "Medium",
+      "calibration_rows": 2241,
+      "evaluation_rows": 605,
+      "q_low": -8.45,
+      "q_high": 5.300000000000011,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 9.505818181818194
+    },
+    {
+      "horizon_days": 30,
+      "model": "Baseline-Persistence",
+      "length": "Short",
+      "calibration_rows": 580,
+      "evaluation_rows": 638,
+      "q_low": -22.9345,
+      "q_high": 3.6819999999999977,
+      "empirical_coverage": 0.9137931034482759,
+      "mean_interval_width": 13.096534482758617
+    },
+    {
+      "horizon_days": 30,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Long",
+      "calibration_rows": 2677,
+      "evaluation_rows": 1716,
+      "q_low": -14.655166821988985,
+      "q_high": 8.717564203646974,
+      "empirical_coverage": 0.9807692307692307,
+      "mean_interval_width": 17.00759745078714
+    },
+    {
+      "horizon_days": 30,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Medium",
+      "calibration_rows": 2241,
+      "evaluation_rows": 605,
+      "q_low": -15.552259790182468,
+      "q_high": 7.450844540361471,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 17.539779916121535
+    },
+    {
+      "horizon_days": 30,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Short",
+      "calibration_rows": 580,
+      "evaluation_rows": 638,
+      "q_low": -14.01992574829114,
+      "q_high": 9.655496386076273,
+      "empirical_coverage": 0.8134796238244514,
+      "mean_interval_width": 23.350160592288322
+    },
+    {
+      "horizon_days": 60,
+      "model": "Baseline-Persistence",
+      "length": "Long",
+      "calibration_rows": 2028,
+      "evaluation_rows": 1144,
+      "q_low": -6.3939999999999895,
+      "q_high": 5.699999999999999,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 9.717576923076917
+    },
+    {
+      "horizon_days": 60,
+      "model": "Baseline-Persistence",
+      "length": "Medium",
+      "calibration_rows": 935,
+      "evaluation_rows": 605,
+      "q_low": -10.449999999999996,
+      "q_high": 6.930000000000001,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 11.832545454545453
+    },
+    {
+      "horizon_days": 60,
+      "model": "Baseline-Persistence",
+      "length": "Short",
+      "calibration_rows": 3269,
+      "evaluation_rows": 638,
+      "q_low": -10.449999999999996,
+      "q_high": 7.34,
+      "empirical_coverage": 0.9827586206896551,
+      "mean_interval_width": 12.978793103448272
+    },
+    {
+      "horizon_days": 60,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Long",
+      "calibration_rows": 2028,
+      "evaluation_rows": 1144,
+      "q_low": -13.620422837297742,
+      "q_high": 13.033340552317775,
+      "empirical_coverage": 0.9807692307692307,
+      "mean_interval_width": 22.012088441971834
+    },
+    {
+      "horizon_days": 60,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Medium",
+      "calibration_rows": 935,
+      "evaluation_rows": 605,
+      "q_low": -18.168672837250053,
+      "q_high": 11.242487077620055,
+      "empirical_coverage": 0.9272727272727272,
+      "mean_interval_width": 16.31068472212058
+    },
+    {
+      "horizon_days": 60,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Short",
+      "calibration_rows": 3269,
+      "evaluation_rows": 638,
+      "q_low": -14.237340422828188,
+      "q_high": 19.43067557572156,
+      "empirical_coverage": 0.8793103448275862,
+      "mean_interval_width": 23.124623807059947
+    },
+    {
+      "horizon_days": 90,
+      "model": "Baseline-Persistence",
+      "length": "Long",
+      "calibration_rows": 1716,
+      "evaluation_rows": 572,
+      "q_low": -3.2799999999999994,
+      "q_high": 2.6799999999999997,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 5.031538461538461
+    },
+    {
+      "horizon_days": 90,
+      "model": "Baseline-Persistence",
+      "length": "Medium",
+      "calibration_rows": 1716,
+      "evaluation_rows": 605,
+      "q_low": -3.2799999999999994,
+      "q_high": 2.6799999999999997,
+      "empirical_coverage": 1.0,
+      "mean_interval_width": 4.589818181818182
+    },
+    {
+      "horizon_days": 90,
+      "model": "Baseline-Persistence",
+      "length": "Short",
+      "calibration_rows": 1716,
+      "evaluation_rows": 638,
+      "q_low": -3.2799999999999994,
+      "q_high": 2.6799999999999997,
+      "empirical_coverage": 0.8275862068965517,
+      "mean_interval_width": 4.9896551724137925
+    },
+    {
+      "horizon_days": 90,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Long",
+      "calibration_rows": 1716,
+      "evaluation_rows": 572,
+      "q_low": -14.858547962235956,
+      "q_high": 6.079144892308705,
+      "empirical_coverage": 0.9353146853146853,
+      "mean_interval_width": 19.683885147546
+    },
+    {
+      "horizon_days": 90,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Medium",
+      "calibration_rows": 1716,
+      "evaluation_rows": 605,
+      "q_low": -14.858547962235956,
+      "q_high": 6.079144892308705,
+      "empirical_coverage": 0.9487603305785124,
+      "mean_interval_width": 19.93737566121396
+    },
+    {
+      "horizon_days": 90,
+      "model": "Ridge(alpha=100.0)",
+      "length": "Short",
+      "calibration_rows": 1716,
+      "evaluation_rows": 638,
+      "q_low": -14.858547962235956,
+      "q_high": 6.079144892308705,
+      "empirical_coverage": 0.23667711598746083,
+      "mean_interval_width": 20.93769285454466
+    }
+  ],
+  "horizon_forecast_evidence": {
+    "baseline": "Baseline-Persistence",
+    "candidate_model": "Ridge(alpha=100.0)",
+    "candidate_beats_persistence_by_horizon": {
+      "30": false,
+      "60": false,
+      "90": false
+    },
+    "candidate_retained_for_any_horizon": false
   },
   "rolling_backtest_mean_by_horizon": [
     {
       "horizon_days": 30,
-      "model": "Baseline-Median",
-      "mae": 6.79176293475351,
-      "rmse": 15.707708457598226,
-      "r2": 0.6457674575236355
+      "model": "Baseline-Persistence",
+      "mae": 1.594413302701666,
+      "rmse": 4.3905343162674315,
+      "r2": 0.9261083513846597
     },
     {
       "horizon_days": 30,
       "model": "Ridge(alpha=100.0)",
-      "mae": 1.2209411196899915,
-      "rmse": 2.6146129418297805,
-      "r2": 0.9837485019248771
+      "mae": 4.614390066922066,
+      "rmse": 8.202490622380527,
+      "r2": 0.8779434336088923
     },
     {
       "horizon_days": 60,
-      "model": "Baseline-Median",
-      "mae": 8.675628354578622,
-      "rmse": 18.17241234924336,
-      "r2": 0.5293356582647434
+      "model": "Baseline-Persistence",
+      "mae": 1.8702719601074032,
+      "rmse": 5.26348165999733,
+      "r2": 0.8991138850611965
     },
     {
       "horizon_days": 60,
       "model": "Ridge(alpha=100.0)",
-      "mae": 1.2840090586221928,
-      "rmse": 2.5417786614420312,
-      "r2": 0.9845550099780984
+      "mae": 5.844722048282109,
+      "rmse": 10.418054696991616,
+      "r2": 0.8217128853743642
     },
     {
       "horizon_days": 90,
-      "model": "Baseline-Median",
-      "mae": 10.187272498636691,
-      "rmse": 20.01117980747517,
-      "r2": 0.4140802575272002
+      "model": "Baseline-Persistence",
+      "mae": 1.6217194055944057,
+      "rmse": 4.78281375625448,
+      "r2": 0.9063114110913096
     },
     {
       "horizon_days": 90,
       "model": "Ridge(alpha=100.0)",
-      "mae": 1.2765882018006403,
-      "rmse": 2.459918671077197,
-      "r2": 0.9840004381930034
+      "mae": 9.679012835200623,
+      "rmse": 12.039256120066804,
+      "r2": 0.7906759557827909
     }
   ]
 }

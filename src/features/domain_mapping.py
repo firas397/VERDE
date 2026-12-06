@@ -29,12 +29,15 @@ KEYWORD_RULES = {
         "summary", "summarization", "synthesis", "report", "review",
         "analysis of document"
     ],
-    # tout le reste → general_knowledge (fallback)
+    "reasoning": [
+        "reasoning", "logic puzzle", "critical thinking"
+    ],
+    # All other tasks use the same canonical label consumed by the catalog.
 }
 
 def map_domain(raw_domain: str) -> str:
     if not isinstance(raw_domain, str):
-        return "general_knowledge"
+        return "general"
     
     text = raw_domain.lower()
     
@@ -43,4 +46,4 @@ def map_domain(raw_domain: str) -> str:
             if kw in text:
                 return category
     
-    return "general_knowledge"  # fallback si aucun mot-clé ne matche
+    return "general"

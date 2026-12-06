@@ -30,13 +30,18 @@ def run_phase2(project_root: Path | None = None) -> Path:
     clean_df = pd.read_parquet(clean_path)
     feat_df = build_feature_table(clean_df)
 
-    # Keep target, identifiers, infrastructure factors (for post-prediction Carbon/Water), and features
+    # Keep targets, lag-history inputs, infrastructure factors, and model features.
+    # Raw lag-history inputs are not included in FULL_CAUSAL_FEATURE_COLS.
     keep_cols = list(dict.fromkeys([
         "SnapshotDate",
         "Model",
         "API ID",
         TARGET_ENERGY_COL,
+        "Mean Min Energy (Wh)",
+        "Mean Max Energy (Wh)",
         "First AnswerToken (s)",
+        "MedianTokens/s",
+        "Artificial Analysis Intelligence Index",
         "CIF",
         "WUE (Site)",
         "WUE (Source)",

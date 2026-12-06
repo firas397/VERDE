@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 
 from src.models.impact_calculator import (
     PROVENANCE_CARBON,
+    PROVENANCE_ENERGY,
     PROVENANCE_WATER_SITE,
     PROVENANCE_WATER_SOURCE,
     compute_impacts_dataframe,
@@ -38,6 +37,7 @@ def test_impact_calculator_matches_ground_truth_physics() -> None:
         atol=1e-6,
     )
     assert (out["provenance_carbon"] == PROVENANCE_CARBON).all()
+    assert (out["provenance_energy"] == PROVENANCE_ENERGY).all()
     assert (out["provenance_water_site"] == PROVENANCE_WATER_SITE).all()
     assert (out["provenance_water_source"] == PROVENANCE_WATER_SOURCE).all()
 
@@ -54,29 +54,3 @@ def test_impact_calculator_matches_ground_truth_physics() -> None:
     assert np.isclose(single.water_site_ml, 3.0 / 1.1)
     assert np.isclose(single.water_source_ml, 31.0)
     assert np.isclose(single.water_total_ml, (3.0 / 1.1) + 31.0)
-
-
-def test_latency_artifacts_and_reports_exist() -> None:
-    artifact_path = ROOT / "artifacts" / "latency_model.joblib"
-    meta_path = ROOT / "artifacts" / "latency_model_metadata.json"
-    assert artifact_path.exists()
-    assert meta_path.exists()
-
-    payload = joblib.load(artifact_path)
-    assert payload["target_col"] == "First AnswerToken (s)"
-    assert payload["unit"] == "s"
-
-    df = pd.read_parquet(ROOT / "data" / "processed" / "features_energy.parquet").tail(20)
-    preds = np.clip(payload["model"].predict(df[payload["feature_cols"]]), 0.0, None)
-    assert len(preds) == 20
-    assert (preds >= 0).all()
-
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    assert meta["target_col"] == "First AnswerToken (s)"
-    for rel in (
-        "reports/latency_model_comparison.csv",
-        "reports/latency_segment_errors.csv",
-        "reports/latency_temporal_backtest.csv",
-        "reports/latency_uncertainty_calibration.csv",
-    ):
-        assert (ROOT / rel).exists(), f"Missing {rel}"

@@ -87,18 +87,23 @@ def load_candidate_snapshot(
     if feat_len.empty:
         return feat_len
 
-    # Latest snapshot per Model for the requested length bucket
+    # Keep API variants separate when the source reports them independently.
     latest_date = feat_len["SnapshotDate"].max()
     recent_cutoff = latest_date - pd.Timedelta(days=14)
     active = feat_len[feat_len["SnapshotDate"] >= recent_cutoff].sort_values(
         ["SnapshotDate", "Mean Combined Energy (Wh)"]
     )
-    latest_feats = active.groupby("Model", as_index=False).last()
+    latest_feats = active.drop_duplicates(["Model", "API ID"], keep="last")
 
     # Attach latest available non-null quality benchmarks from clean_df
     q_cols = [c for c in ALL_QUALITY_COLS if c in clean_df.columns]
     clean_sub = clean_df[clean_df["length"] == length_bucket].sort_values("SnapshotDate")
-    latest_quality = clean_sub.groupby("Model", as_index=False)[q_cols].last()
+    latest_quality = clean_sub.groupby(["Model", "API ID"], as_index=False)[q_cols].last()
 
-    merged = latest_feats.merge(latest_quality, on="Model", how="left", suffixes=("", "_q"))
+    merged = latest_feats.merge(
+        latest_quality,
+        on=["Model", "API ID"],
+        how="left",
+        suffixes=("", "_q"),
+    )
     return merged.reset_index(drop=True)

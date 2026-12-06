@@ -14,9 +14,10 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-PROVENANCE_CARBON = "calculated_from_ml_energy_and_documented_CIF"
-PROVENANCE_WATER_SITE = "calculated_from_ml_energy_and_documented_WUE_site_PUE"
-PROVENANCE_WATER_SOURCE = "calculated_from_ml_energy_and_documented_WUE_source"
+PROVENANCE_ENERGY = "snapshot_derived_estimate_not_metered"
+PROVENANCE_CARBON = "calculated_from_snapshot_energy_estimate_and_documented_CIF"
+PROVENANCE_WATER_SITE = "calculated_from_snapshot_energy_estimate_and_documented_WUE_site_PUE"
+PROVENANCE_WATER_SOURCE = "calculated_from_snapshot_energy_estimate_and_documented_WUE_source"
 PROVENANCE_WATER_COMBINED = "calculated_sum_of_site_and_source_water"
 
 
@@ -113,7 +114,7 @@ def compute_impacts_dataframe(
     out["pred_water_total_ml"] = w_site + w_source
     out["pred_water_total_high_ml"] = w_site_hi + w_source_hi
 
-    out["provenance_energy"] = "predicted_ml_conformal"
+    out["provenance_energy"] = PROVENANCE_ENERGY
     out["provenance_carbon"] = PROVENANCE_CARBON
     out["provenance_water_site"] = PROVENANCE_WATER_SITE
     out["provenance_water_source"] = PROVENANCE_WATER_SOURCE

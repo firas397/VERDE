@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-import joblib
 import numpy as np
 import pandas as pd
 
 from src.decision.catalog import infer_length_bucket, load_candidate_snapshot
 from src.decision.constraints import UserPreferences, evaluate_constraints
-from src.evaluation.backtest import apply_conformal_intervals
+from src.decision.profile import PromptProfile, effective_selection_values
 from src.models.impact_calculator import (
     PROVENANCE_CARBON,
     PROVENANCE_WATER_COMBINED,
@@ -28,6 +26,8 @@ class DecisionResult:
     prompt_length_bucket: str
     query_length_tokens: int
     domain: str
+    profile_confidence: float | None
+    expected_output_length_bucket: str
     primary_benchmark: str | None
     quality_threshold_tau: float
     risk_tolerance: str
@@ -83,19 +83,20 @@ def _summarize_rejections(evaluated: pd.DataFrame) -> list[str]:
 def score_and_select(
     prompt_text: str,
     prefs: UserPreferences,
+    profile: PromptProfile | None = None,
     project_root: Path | None = None,
     as_of_date: pd.Timestamp | str | None = None,
-    energy_artifact: dict[str, Any] | None = None,
-    latency_artifact: dict[str, Any] | None = None,
 ) -> DecisionResult:
-    """Predict Energy/Latency/Carbon/Water for all candidates and select optimal m*."""
+    """Select from snapshot measurements using hard constraints and deterministic impacts."""
     root = project_root or Path(__file__).resolve().parents[2]
-    length_bucket, query_len = infer_length_bucket(prompt_text)
-
-    if energy_artifact is None:
-        energy_artifact = joblib.load(root / "artifacts" / "energy_model.joblib")
-    if latency_artifact is None:
-        latency_artifact = joblib.load(root / "artifacts" / "latency_model.joblib")
+    inferred_bucket, query_len = infer_length_bucket(prompt_text)
+    length_bucket = profile.length_bucket if profile is not None else inferred_bucket
+    if profile is not None:
+        expected_domain, expected_reasoning = effective_selection_values(profile)
+        if prefs.domain != expected_domain or prefs.reasoning_level != expected_reasoning:
+            raise ValueError(
+                "UserPreferences domain and reasoning_level must match the effective PromptProfile."
+            )
 
     catalog = load_candidate_snapshot(root, length_bucket=length_bucket, as_of_date=as_of_date)
     if catalog.empty:
@@ -104,6 +105,10 @@ def score_and_select(
             prompt_length_bucket=length_bucket,
             query_length_tokens=query_len,
             domain=prefs.domain,
+            profile_confidence=profile.confidence if profile is not None else None,
+            expected_output_length_bucket=(
+                profile.expected_output_length_bucket if profile is not None else "uncertain"
+            ),
             primary_benchmark=None,
             quality_threshold_tau=0.0,
             risk_tolerance=prefs.risk_tolerance,
@@ -117,17 +122,15 @@ def score_and_select(
             candidates=catalog,
         )
 
-    # 1. Predict Energy + 90% conformal bounds
-    e_cols = energy_artifact["feature_cols"]
-    e_pred = np.clip(energy_artifact["model"].predict(catalog[e_cols]), 0.0, None)
-    e_lo, e_hi = apply_conformal_intervals(catalog, e_pred, energy_artifact["conformal_quantiles_90"])
+    # Use values observed in the candidate's latest source snapshot, not an ML nowcast.
+    e_pred = catalog["Mean Combined Energy (Wh)"].to_numpy(dtype=float)
+    e_lo = catalog["Mean Min Energy (Wh)"].to_numpy(dtype=float)
+    e_hi = catalog["Mean Max Energy (Wh)"].to_numpy(dtype=float)
+    l_pred = catalog["First AnswerToken (s)"].to_numpy(dtype=float)
+    l_lo = l_pred.copy()
+    l_hi = l_pred.copy()
 
-    # 2. Predict TTFT Latency + 90% conformal bounds
-    l_cols = latency_artifact["feature_cols"]
-    l_pred = np.clip(latency_artifact["model"].predict(catalog[l_cols]), 0.0, None)
-    l_lo, l_hi = apply_conformal_intervals(catalog, l_pred, latency_artifact["conformal_quantiles_90"])
-
-    # 3. Derive deterministic Carbon & separate Site/Source Water
+    # Derive deterministic Carbon and separate Site/Source Water.
     impacts = compute_impacts_dataframe(catalog, e_pred, e_lo, e_hi)
 
     scored = catalog.copy()
@@ -136,7 +139,8 @@ def score_and_select(
     scored["pred_latency_s"] = l_pred
     scored["pred_latency_low_s"] = l_lo
     scored["pred_latency_high_s"] = l_hi
-    scored["provenance_latency"] = "predicted_ml_conformal"
+    scored["provenance_energy"] = "snapshot_derived_estimate"
+    scored["provenance_latency"] = "measured_at_snapshot"
     scored["provenance_quality"] = "measured_benchmark"
 
     # 4. Apply hard user constraints (no arbitrary weighted sum)
@@ -152,6 +156,10 @@ def score_and_select(
             prompt_length_bucket=length_bucket,
             query_length_tokens=query_len,
             domain=prefs.domain,
+            profile_confidence=profile.confidence if profile is not None else None,
+            expected_output_length_bucket=(
+                profile.expected_output_length_bucket if profile is not None else "uncertain"
+            ),
             primary_benchmark=meta["primary_benchmark"],  # type: ignore[arg-type]
             quality_threshold_tau=float(meta["quality_threshold_tau"] or 0.0),
             risk_tolerance=prefs.risk_tolerance,
@@ -187,9 +195,11 @@ def score_and_select(
         f"Selected {winner['Model']} ({winner['Company']} via {winner['Host']}) out of {n_total} candidates "
         f"({n_feasible} feasible). Passed {meta['primary_benchmark']} >= {meta['quality_threshold_tau']:.2f} "
         f"(score {winner['quality_score']:.2f}, measured_benchmark) and achieved lowest {prefs.risk_tolerance} "
-        f"energy {winner['decision_energy_wh']:.3f} Wh (point {winner['pred_energy_wh']:.3f} Wh, "
-        f"[{winner['pred_energy_low_wh']:.3f}, {winner['pred_energy_high_wh']:.3f}] Wh, predicted_ml_conformal), "
-        f"TTFT {winner['pred_latency_s']:.2f} s (upper {winner['pred_latency_high_s']:.2f} s, predicted_ml_conformal), "
+        f"energy {winner['decision_energy_wh']:.3f} Wh (snapshot-derived estimate at "
+        f"{pd.to_datetime(winner['SnapshotDate']).date()}, range "
+        f"[{winner['pred_energy_low_wh']:.3f}, {winner['pred_energy_high_wh']:.3f}] Wh), "
+        f"TTFT {winner['pred_latency_s']:.2f} s (measured at snapshot "
+        f"{pd.to_datetime(winner['SnapshotDate']).date()}), "
         f"Carbon {winner['pred_carbon_gco2e']:.3f} gCO2e ({PROVENANCE_CARBON}), "
         f"Water Site {winner['pred_water_site_ml']:.3f} mL ({PROVENANCE_WATER_SITE}), "
         f"Water Source {winner['pred_water_source_ml']:.3f} mL ({PROVENANCE_WATER_SOURCE}), "
@@ -201,6 +211,10 @@ def score_and_select(
         prompt_length_bucket=length_bucket,
         query_length_tokens=query_len,
         domain=prefs.domain,
+        profile_confidence=profile.confidence if profile is not None else None,
+        expected_output_length_bucket=(
+            profile.expected_output_length_bucket if profile is not None else "uncertain"
+        ),
         primary_benchmark=meta["primary_benchmark"],  # type: ignore[arg-type]
         quality_threshold_tau=float(meta["quality_threshold_tau"] or 0.0),
         risk_tolerance=prefs.risk_tolerance,

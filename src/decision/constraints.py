@@ -92,12 +92,23 @@ def evaluate_constraints(
         tau_k = 0.0
 
     min_effort = REASONING_MIN_EFFORT[prefs.reasoning_level]
+    required_measurements = {
+        "snapshot_energy": energy_col,
+        "snapshot_latency": latency_col,
+        "snapshot_carbon": carbon_col,
+        "snapshot_site_water": w_site_col,
+        "snapshot_source_water": w_source_col,
+    }
 
     feasible_flags: list[bool] = []
     rejection_reasons: list[list[str]] = []
 
     for _, row in df.iterrows():
         reasons: list[str] = []
+        for label, column in required_measurements.items():
+            value = row.get(column)
+            if value is None or pd.isna(value) or not np.isfinite(float(value)):
+                reasons.append(f"missing_{label}")
 
         if prefs.allowed_companies and row["Company"] not in prefs.allowed_companies:
             reasons.append(f"company_not_allowed ({row['Company']})")

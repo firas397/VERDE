@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "group_column": "prompt_group",
+  "group_definition": "casefolded primary_domain; topic-held-out GroupKFold",
+  "training_rows": 992,
+  "heads": {
+    "domain": {
+      "enabled": true,
+      "classes": [
+        "coding",
+        "general",
+        "math",
+        "reasoning",
+        "science",
+        "summarization",
+        "writing"
+      ],
+      "temperature": 0.3718250418877569,
+      "confidence_threshold": 0.8001787282885547,
+      "minimum_selective_accuracy": 0.8,
+      "metrics": {
+        "grouped_oof_macro_f1": 0.39542983219082706,
+        "majority_macro_f1": 0.03310415075120957,
+        "group_bootstrap_macro_f1_delta_95ci": [
+          0.30334670005233494,
+          0.3904993647710531
+        ],
+        "grouped_oof_accuracy": 0.7006048387096774,
+        "majority_accuracy": 0.1310483870967742,
+        "selective_coverage": 0.3034274193548387,
+        "selective_accuracy": 0.8471760797342193,
+        "brier_score": 0.44693222361528384,
+        "expected_calibration_error_10_bins": 0.05859054997145763,
+        "negative_log_likelihood": 0.9201981131050876
+      }
+    },
+    "reasoning_need": {
+      "enabled": true,
+      "classes": [
+        "high",
+        "low",
+        "medium"
+      ],
+      "temperature": 0.46685388627688884,
+      "confidence_threshold": 0.6802364678566021,
+      "minimum_selective_accuracy": 0.8,
+      "metrics": {
+        "grouped_oof_macro_f1": 0.45724824752400134,
+        "majority_macro_f1": 0.30189373046515905,
+        "group_bootstrap_macro_f1_delta_95ci": [
+          0.0993160072758163,
+          0.23429307016415235
+        ],
+        "grouped_oof_accuracy": 0.7469758064516129,
+        "majority_accuracy": 0.8276209677419355,
+        "selective_coverage": 0.6512096774193549,
+        "selective_accuracy": 0.8312693498452013,
+        "brier_score": 0.3650082698092558,
+        "expected_calibration_error_10_bins": 0.037902758157172006,
+        "negative_log_likelihood": 0.6244190027193282
+      }
+    },
+    "expected_output_length_bucket": {
+      "enabled": true,
+      "classes": [
+        "long",
+        "medium",
+        "short"
+      ],
+      "temperature": 0.5097659930394889,
+      "confidence_threshold": 0.5447661279178669,
+      "minimum_selective_accuracy": 0.7,
+      "metrics": {
+        "grouped_oof_macro_f1": 0.5114759256424648,
+        "majority_macro_f1": 0.22665779552007095,
+        "group_bootstrap_macro_f1_delta_95ci": [
+          0.19127146681219717,
+          0.33836156983735305
+        ],
+        "grouped_oof_accuracy": 0.6733870967741935,
+        "majority_accuracy": 0.5151209677419355,
+        "selective_coverage": 0.7671370967741935,
+        "selective_accuracy": 0.7332457293035479,
+        "brier_score": 0.44821990269891143,
+        "expected_calibration_error_10_bins": 0.028282160973427777,
+        "negative_log_likelihood": 0.7482044641774174
+      }
+    }
+  }
+}

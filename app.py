@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
@@ -12,11 +11,17 @@ import streamlit as st
 from src.decision.catalog import infer_length_bucket
 from src.decision.constraints import UserPreferences
 from src.decision.optimizer import score_and_select
+from src.decision.profile import (
+    apply_manual_overrides,
+    effective_quality_ratio,
+    effective_selection_values,
+)
 from src.models.impact_calculator import (
     PROVENANCE_CARBON,
     PROVENANCE_WATER_SITE,
     PROVENANCE_WATER_SOURCE,
 )
+from src.models.prompt_analyzer import analyze_prompt, load_prompt_analyzer
 from src.router.simulator import simulate_route_and_generate
 
 ROOT = Path(__file__).resolve().parent
@@ -29,10 +34,8 @@ st.set_page_config(
 
 
 @st.cache_resource
-def load_artifacts():
-    energy_art = joblib.load(ROOT / "artifacts" / "energy_model.joblib")
-    latency_art = joblib.load(ROOT / "artifacts" / "latency_model.joblib")
-    return energy_art, latency_art
+def load_prompt_analyzer_bundle():
+    return load_prompt_analyzer(ROOT / "artifacts" / "prompt_analyzer.joblib")
 
 
 @st.cache_data
@@ -44,32 +47,41 @@ def load_filter_options():
 def main() -> None:
     st.title("🌿 VERDE — Ask Once, Route Green")
     st.caption(
-        "Enter your prompt. VERDE predicts energy & latency with 90% conformal bounds, "
-        "calculates carbon & water (Site/Source), and selects the greenest qualified LLM."
+        "Enter your prompt. VERDE builds a calibrated prompt profile, uses energy and latency "
+        "values from the latest available snapshot, calculates carbon and water, and selects "
+        "the greenest qualified model."
     )
 
-    energy_art, latency_art = load_artifacts()
     all_companies, all_hosts = load_filter_options()
 
     # Optional overrides tucked cleanly away so the main UI stays prompt-first
     with st.expander("⚙️ Optional Preferences (Auto-configured by default)", expanded=False):
         c1, c2 = st.columns(2)
-        domain = c1.selectbox(
-            "Task domain (manual profile)",
-            options=["general", "coding", "math", "science", "writing", "summarization", "reasoning"],
+        domain_override = c1.selectbox(
+            "Task domain",
+            options=["Automatic", "general", "coding", "math", "science", "writing", "summarization", "reasoning"],
             index=0,
         )
         min_quality_ratio = c2.slider("Min quality ratio (tau)", 0.50, 1.00, 0.80, 0.02)
 
         c3, c4 = st.columns(2)
         max_latency_opt = c3.number_input("Max TTFT latency (s, 0 = auto)", min_value=0.0, value=0.0, step=1.0)
-        reasoning_level = c4.selectbox("Reasoning level", ["any", "low", "medium", "high"], index=0)
+        reasoning_override = c4.selectbox(
+            "Reasoning need",
+            ["Automatic", "any", "low", "medium", "high"],
+            index=0,
+        )
 
         c5, c6 = st.columns(2)
         risk_tolerance = c5.radio("Risk tolerance", ["prudent", "standard"], horizontal=True)
         allowed_companies = tuple(c6.multiselect("Allowed companies (empty = all)", all_companies))
 
         allowed_hosts = tuple(st.multiselect("Allowed hosts (empty = all)", all_hosts))
+        output_length_override = st.selectbox(
+            "Expected output length",
+            ["Automatic", "short", "medium", "long"],
+            index=0,
+        )
         unavailable_input = st.text_input(
             "Simulate unavailable models (comma-separated)",
             value="",
@@ -98,13 +110,29 @@ def main() -> None:
         st.info("Enter a prompt above and click **Route & Answer**.")
         return
 
-    length_bucket, query_len = infer_length_bucket(active_prompt)
+    prompt_length_bucket, query_len = infer_length_bucket(active_prompt)
+    analyzer_bundle = load_prompt_analyzer_bundle()
+    analyzed_profile = analyze_prompt(
+        active_prompt,
+        prompt_length_bucket=prompt_length_bucket,
+        bundle=analyzer_bundle,
+    )
+    profile = apply_manual_overrides(
+        analyzed_profile,
+        domain=None if domain_override == "Automatic" else domain_override,
+        reasoning_need=None if reasoning_override == "Automatic" else reasoning_override,
+        expected_output_length_bucket=(
+            None if output_length_override == "Automatic" else output_length_override
+        ),
+    )
+    effective_domain, effective_reasoning = effective_selection_values(profile)
+    effective_ratio = effective_quality_ratio(min_quality_ratio, profile)
 
     prefs = UserPreferences(
-        domain=domain,
-        min_quality_ratio=min_quality_ratio,
+        domain=effective_domain,
+        min_quality_ratio=effective_ratio,
         max_latency_s=max_latency_opt if max_latency_opt > 0 else None,
-        reasoning_level=reasoning_level,
+        reasoning_level=effective_reasoning,
         allowed_companies=allowed_companies,
         allowed_hosts=allowed_hosts,
         risk_tolerance=risk_tolerance,
@@ -113,9 +141,8 @@ def main() -> None:
     decision = score_and_select(
         prompt_text=active_prompt,
         prefs=prefs,
+        profile=profile,
         project_root=ROOT,
-        energy_artifact=energy_art,
-        latency_artifact=latency_art,
     )
 
     router_res = simulate_route_and_generate(
@@ -128,9 +155,41 @@ def main() -> None:
     # --- Clean Result View ---
     st.divider()
     p_col1, p_col2, p_col3 = st.columns(3)
-    p_col1.metric("Task Profile", domain.title(), "manual / default")
-    p_col2.metric("Prompt Length", length_bucket, f"~{query_len} tok")
-    p_col3.metric("Risk Mode", risk_tolerance.title())
+    domain_source = "manual override" if "domain" in profile.manual_fields else "analyzer"
+    p_col1.metric("Task Profile", effective_domain.title(), domain_source)
+    p_col2.metric("Prompt Length", profile.length_bucket, f"~{query_len} input tokens")
+    p_col3.metric(
+        "Expected Output",
+        profile.expected_output_length_bucket.title(),
+        "manual override" if "expected_output_length_bucket" in profile.manual_fields else "analyzer",
+    )
+
+    uncertain_selection = [
+        field for field in profile.uncertain_fields if field in {"domain", "reasoning_need"}
+    ]
+    if uncertain_selection:
+        uncertain_list = ", ".join(uncertain_selection)
+        st.warning(
+            f"Analyzer confidence is insufficient for: {uncertain_list}. "
+            f"Using the documented conservative profile; quality ratio increased to "
+            f"{effective_ratio:.2f} (tau {decision.quality_threshold_tau:.2f}). "
+            "Manual settings override uncertain fields."
+        )
+    elif profile.uncertain_fields:
+        st.warning(
+            "Expected output length is uncertain. It does not change the prompt-length "
+            "catalog bucket or model constraints; set it manually to override."
+        )
+    else:
+        st.caption(
+            f"Reasoning need: {effective_reasoning} · risk mode: {risk_tolerance} · "
+            f"quality ratio: {effective_ratio:.2f} (tau {decision.quality_threshold_tau:.2f})"
+        )
+    confidence_summary = " · ".join(
+        f"{name.replace('_', ' ').title()}: {confidence:.0%}"
+        for name, confidence in profile.head_confidence.items()
+    )
+    st.caption(f"Calibrated analyzer confidence — {confidence_summary}")
 
     if decision.status == "RECOMMENDED" and router_res.used_model is not None:
         st.success(
@@ -144,17 +203,26 @@ def main() -> None:
         st.code(router_res.response_text, language="text")
 
         cands = decision.candidates
-        winner_row = cands[cands["Model"] == router_res.used_model].iloc[0]
-        valid_q = cands.dropna(subset=["quality_score"])
+        winner_matches = cands[
+            (cands["Model"] == router_res.used_model)
+            & (cands["API ID"].astype(str) == str(router_res.used_api_id))
+        ]
+        if winner_matches.empty:
+            st.error("The routed model does not match a scored candidate; refusing an invalid receipt.")
+            return
+        winner_row = winner_matches.iloc[0]
+        valid_q = cands[cands["feasible"]].dropna(subset=["quality_score"])
         b0_row = valid_q.sort_values(["quality_score", "pred_energy_wh"], ascending=[False, True]).iloc[0]
 
-        st.markdown(f"### GreenProof Receipt (vs High-Quality Baseline `{b0_row['Model']}`)")
+        st.markdown(f"### GreenProof Receipt (vs feasible high-quality baseline `{b0_row['Model']}`)")
         m1, m2, m3, m4, m5 = st.columns(5)
-        m1.metric("Energy (Wh) [ML]", f"{winner_row['pred_energy_wh']:.3f}", f"{winner_row['pred_energy_wh'] - b0_row['pred_energy_wh']:+.3f}", delta_color="inverse")
+        snapshot_date = pd.to_datetime(winner_row["SnapshotDate"]).date()
+        m1.metric("Energy (Wh) [snapshot estimate]", f"{winner_row['pred_energy_wh']:.3f}", f"{winner_row['pred_energy_wh'] - b0_row['pred_energy_wh']:+.3f}", delta_color="inverse")
         m2.metric("Carbon (gCO2e) [Calc]", f"{winner_row['pred_carbon_gco2e']:.3f}", f"{winner_row['pred_carbon_gco2e'] - b0_row['pred_carbon_gco2e']:+.3f}", delta_color="inverse")
         m3.metric("Water Site (mL) [Calc]", f"{winner_row['pred_water_site_ml']:.3f}", f"{winner_row['pred_water_site_ml'] - b0_row['pred_water_site_ml']:+.3f}", delta_color="inverse")
         m4.metric("Water Source (mL) [Calc]", f"{winner_row['pred_water_source_ml']:.3f}", f"{winner_row['pred_water_source_ml'] - b0_row['pred_water_source_ml']:+.3f}", delta_color="inverse")
-        m5.metric("TTFT (s) [ML]", f"{winner_row['pred_latency_s']:.2f}", f"{winner_row['pred_latency_s'] - b0_row['pred_latency_s']:+.2f}s", delta_color="inverse")
+        m5.metric("TTFT (s) [snapshot]", f"{winner_row['pred_latency_s']:.2f}", f"{winner_row['pred_latency_s'] - b0_row['pred_latency_s']:+.2f}s", delta_color="inverse")
+        st.caption(f"Energy estimate and TTFT value are from snapshot {snapshot_date}.")
     else:
         st.error(f"**{decision.status}** — {decision.explanation}")
         for line in decision.relaxation_advice:
@@ -164,7 +232,8 @@ def main() -> None:
         st.write(decision.explanation)
         st.markdown(
             f"- **Quality:** `measured_benchmark` (`{decision.primary_benchmark}` >= `{decision.quality_threshold_tau:.2f}`)\n"
-            "- **Energy & TTFT:** `predicted_ml_conformal` (90% split-conformal bounds)\n"
+            "- **Energy:** snapshot-derived estimate from reported infrastructure inputs; not directly metered per API call\n"
+            "- **TTFT:** measured at the model's source snapshot; no horizon forecast is used for selection\n"
             f"- **Carbon:** `{PROVENANCE_CARBON}` | **Water Site:** `{PROVENANCE_WATER_SITE}` | **Water Source:** `{PROVENANCE_WATER_SOURCE}`"
         )
         if not decision.candidates.empty:

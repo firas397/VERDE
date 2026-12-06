@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Any, Callable
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -18,10 +17,9 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from xgboost import XGBRegressor
 
 from src.evaluation.backtest import (
-    apply_conformal_intervals,
-    calibrate_length_conformal_quantiles,
-    evaluate_uncertainty_coverage,
+    calibrate_horizon_intervals,
     run_rolling_origin_backtest,
+    summarize_horizon_forecasts,
 )
 from src.evaluation.metrics import regression_metrics, segment_metrics
 from src.features.build_features import assert_no_leakage
@@ -222,9 +220,7 @@ def train_and_evaluate_target(
                     "feature_set": fset_name,
                     "feature_cols": fcols,
                     "model_name": model_name,
-                    "estimator": est,
                     "factory": factory,
-                    "pred_val": pred_val,
                     "pred_test": pred_test,
                     "val_metrics": m_val,
                     "test_metrics": m_test,
@@ -242,27 +238,16 @@ def train_and_evaluate_target(
     ml_beats_baseline_test = best_overall["test_metrics"]["mae"] < best_base_test_mae
 
     if ml_beats_baseline_val:
-        chosen_estimator = best_overall["estimator"]
         chosen_label = f"{best_overall['model_name']} [{best_overall['feature_set']}]"
-        chosen_val_pred = best_overall["pred_val"]
         chosen_test_pred = best_overall["pred_test"]
-        chosen_features = best_overall["feature_cols"]
     else:
-        chosen_estimator = fitted_baselines["Baseline-Median"]
         chosen_label = "Baseline-Median [historical_group]"
-        chosen_val_pred = np.clip(chosen_estimator.predict(val_df), 0.0, None)
-        chosen_test_pred = np.clip(chosen_estimator.predict(test_df), 0.0, None)
-        chosen_features = ["Model", "Size", "length"]
+        chosen_test_pred = np.clip(fitted_baselines["Baseline-Median"].predict(test_df), 0.0, None)
 
     seg_df = segment_metrics(test_df, y_test, chosen_test_pred, ("length", "Company", "Size"))
     seg_df.to_csv(reports_dir / f"{report_prefix}segment_errors.csv", index=False)
 
-    conformal_quantiles = calibrate_length_conformal_quantiles(val_df, y_val, chosen_val_pred)
-    test_lo, test_hi = apply_conformal_intervals(test_df, chosen_test_pred, conformal_quantiles)
-    unc_df = evaluate_uncertainty_coverage(test_df, y_test, test_lo, test_hi)
-    unc_df.to_csv(reports_dir / f"{report_prefix}uncertainty_calibration.csv", index=False)
-
-    backtest_df = run_rolling_origin_backtest(
+    forecast_predictions = run_rolling_origin_backtest(
         df=df,
         feature_cols=best_overall["feature_cols"],
         model_factory=best_overall["factory"],
@@ -271,26 +256,40 @@ def train_and_evaluate_target(
         min_train_days=120,
         step_days=30,
         horizons=(30, 60, 90),
+        return_predictions=True,
     )
+    backtest_df = summarize_horizon_forecasts(forecast_predictions)
     backtest_df.to_csv(reports_dir / f"{report_prefix}temporal_backtest.csv", index=False)
-
-    artifact_payload = {
-        "model": chosen_estimator,
-        "model_label": chosen_label,
-        "feature_cols": chosen_features,
-        "target_col": target_col,
-        "unit": unit_label,
-        "conformal_quantiles_90": conformal_quantiles,
-        "ml_beats_baseline_val": bool(ml_beats_baseline_val),
-        "ml_beats_baseline_test": bool(ml_beats_baseline_test),
-    }
-    joblib.dump(artifact_payload, artifacts_dir / f"{artifact_stem}.joblib")
+    interval_df, interval_quantiles = calibrate_horizon_intervals(forecast_predictions)
+    interval_df.to_csv(
+        reports_dir / f"{report_prefix}forecast_interval_calibration.csv",
+        index=False,
+    )
 
     horizon_summary = (
         backtest_df[backtest_df["length"] == "ALL"]
         .groupby(["horizon_days", "model"], as_index=False)[["mae", "rmse", "r2"]]
         .mean()
     )
+    persistence_mae = (
+        horizon_summary[horizon_summary["model"] == "Baseline-Persistence"]
+        .set_index("horizon_days")["mae"]
+        .to_dict()
+    )
+    candidate_mae = (
+        horizon_summary[horizon_summary["model"] == best_overall["model_name"]]
+        .set_index("horizon_days")["mae"]
+        .to_dict()
+    )
+    evaluated_horizons = sorted(horizon_summary["horizon_days"].unique())
+    forecast_gate = {
+        str(horizon): bool(
+            horizon in candidate_mae
+            and horizon in persistence_mae
+            and candidate_mae[horizon] < persistence_mae[horizon]
+        )
+        for horizon in evaluated_horizons
+    }
 
     metadata = {
         "target_col": target_col,
@@ -307,13 +306,18 @@ def train_and_evaluate_target(
             "val": [str(bounds.val_start.date()), str(bounds.val_end.date()), len(val_df)],
             "test": [str(bounds.test_start.date()), str(bounds.test_end.date()), len(test_df)],
         },
-        "conformal_quantiles_90": conformal_quantiles,
-        "test_uncertainty_all": unc_df[unc_df["segment_by"] == "ALL"].to_dict(orient="records")[0],
+        "forecast_interval_quantiles_90": interval_quantiles,
+        "forecast_interval_calibration_summary": interval_df.to_dict(orient="records"),
+        "horizon_forecast_evidence": {
+            "baseline": "Baseline-Persistence",
+            "candidate_model": best_overall["model_name"],
+            "candidate_beats_persistence_by_horizon": forecast_gate,
+            "candidate_retained_for_any_horizon": any(forecast_gate.values()),
+        },
         "rolling_backtest_mean_by_horizon": horizon_summary.to_dict(orient="records"),
     }
     (artifacts_dir / f"{artifact_stem}_metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
-    print(f"[{target_col}] Chosen: {chosen_label}")
-    print(f"[{target_col}] Baseline val/test MAE: {best_base_val_mae:.4f} / {best_base_test_mae:.4f}")
-    print(f"[{target_col}] Best ML  val/test MAE: {best_overall['val_metrics']['mae']:.4f} / {best_overall['test_metrics']['mae']:.4f}")
+    print(f"[{target_col}] Same-snapshot diagnostic candidate: {chosen_label}")
+    print(f"[{target_col}] Horizon gate vs persistence: {forecast_gate}")
     return metadata
