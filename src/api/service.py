@@ -13,6 +13,7 @@ from src.api.schemas import (
     BaselineComparisonOut,
     CandidateOut,
     CatalogOptionsOut,
+    ModelOptionOut,
     PromptProfileOut,
     ProvenanceOut,
     RouteRequest,
@@ -71,9 +72,24 @@ class VerdeService:
 
     def get_options(self) -> CatalogOptionsOut:
         short_snap = load_candidate_snapshot(self.root, length_bucket="Short")
+        unique_models = (
+            short_snap.sort_values("Model")
+            .drop_duplicates(subset=["Model"], keep="first")
+        )
+        model_options = [
+            ModelOptionOut(
+                model=str(row["Model"]),
+                api_id=str(row["API ID"]),
+                company=str(row["Company"]),
+                host=str(row["Host"]),
+                size=str(row["Size"]) if pd.notna(row.get("Size")) else None,
+            )
+            for _, row in unique_models.iterrows()
+        ]
         return CatalogOptionsOut(
             companies=self.companies,
             hosts=self.hosts,
+            models=model_options,
             domains=["coding", "math", "science", "writing", "summarization", "reasoning", "general"],
             reasoning_levels=["any", "low", "medium", "high"],
             output_length_buckets=["short", "medium", "long"],
@@ -98,12 +114,31 @@ class VerdeService:
             expected_output_length_bucket=req.expected_output_length_bucket,
         )
         effective_domain, effective_reasoning = effective_selection_values(profile)
-        effective_ratio = effective_quality_ratio(req.min_quality_ratio, profile)
+
+        # Adaptive automatic routing policy when user leaves quality/latency unconstrained
+        if req.selected_model is None and req.min_quality_ratio is None and req.max_latency_s is None:
+            if effective_reasoning == "low":
+                base_ratio = 0.45
+                auto_max_latency: float | None = 3.0
+            elif effective_reasoning == "medium":
+                base_ratio = 0.75
+                auto_max_latency = 15.0
+            elif effective_reasoning == "high":
+                base_ratio = 0.85
+                auto_max_latency = None
+            else:
+                base_ratio = 0.80
+                auto_max_latency = None
+        else:
+            base_ratio = req.min_quality_ratio if req.min_quality_ratio is not None else 0.80
+            auto_max_latency = req.max_latency_s
+
+        effective_ratio = effective_quality_ratio(base_ratio, profile)
 
         prefs = UserPreferences(
             domain=effective_domain,
             min_quality_ratio=effective_ratio,
-            max_latency_s=req.max_latency_s,
+            max_latency_s=auto_max_latency,
             reasoning_level=effective_reasoning,
             max_energy_wh=req.max_energy_wh,
             max_carbon_gco2e=req.max_carbon_gco2e,
@@ -127,6 +162,7 @@ class VerdeService:
             unavailable_models=req.unavailable_models,
             max_tokens=req.max_tokens,
             execution_mode=req.execution_mode,
+            pinned_model=req.selected_model,
         )
 
         cands_df = decision.candidates
@@ -168,12 +204,14 @@ class VerdeService:
                 )
 
         baseline_comp: BaselineComparisonOut | None = None
-        if decision.status == "RECOMMENDED" and router_res.used_model is not None and not cands_df.empty:
+        if router_res.used_model is not None and not cands_df.empty:
             winner_matches = cands_df[
                 (cands_df["Model"] == router_res.used_model)
                 & (cands_df["API ID"].astype(str) == str(router_res.used_api_id))
             ]
             valid_q = cands_df[cands_df["feasible"]].dropna(subset=["quality_score"])
+            if valid_q.empty:
+                valid_q = cands_df.dropna(subset=["quality_score"])
             if not winner_matches.empty and not valid_q.empty:
                 w = winner_matches.iloc[0]
                 b0 = valid_q.sort_values(
@@ -196,17 +234,54 @@ class VerdeService:
                     latency_delta_s=float(w["pred_latency_s"] - b0["pred_latency_s"]),
                 )
 
+        routing_mode = "manual" if req.selected_model is not None else "auto"
+        winner_company = decision.recommended_company
+        winner_host = decision.recommended_host
+        winner_snapshot = decision.recommended_snapshot_date
+        explanation = decision.explanation
+
+        if req.selected_model is not None:
+            if router_res.used_model is not None:
+                final_status = "RECOMMENDED"
+                matched_winner = cands_df[
+                    (cands_df["Model"] == router_res.used_model)
+                    & (cands_df["API ID"].astype(str) == str(router_res.used_api_id))
+                ]
+                if not matched_winner.empty:
+                    w_row = matched_winner.iloc[0]
+                    winner_company = str(w_row["Company"])
+                    winner_host = str(w_row["Host"])
+                    winner_snapshot = str(pd.to_datetime(w_row["SnapshotDate"]).date())
+                    explanation = (
+                        f"Manual selection: pinned {router_res.used_model} ({winner_company} via {winner_host}, "
+                        f"snapshot {winner_snapshot}). Estimated energy {w_row['pred_energy_wh']:.3f} Wh, "
+                        f"TTFT {w_row['pred_latency_s']:.2f} s, Carbon {w_row['pred_carbon_gco2e']:.3f} gCO2e."
+                    )
+                else:
+                    explanation = f"Manual selection: pinned {router_res.used_model}."
+            else:
+                final_status = "NO_FEASIBLE_CANDIDATE"
+                winner_company = None
+                winner_host = None
+                winner_snapshot = None
+                explanation = router_res.fallback_reason or (
+                    f"Pinned model '{req.selected_model}' could not be executed."
+                )
+        else:
+            final_status = decision.status
+
         return RouteResponse(
-            status=decision.status,  # type: ignore[arg-type]
-            recommended_model=decision.recommended_model,
-            recommended_api_id=decision.recommended_api_id,
-            recommended_company=decision.recommended_company,
-            recommended_host=decision.recommended_host,
-            recommended_snapshot_date=decision.recommended_snapshot_date,
+            status=final_status,  # type: ignore[arg-type]
+            routing_mode=routing_mode,
+            recommended_model=router_res.used_model if req.selected_model is not None else decision.recommended_model,
+            recommended_api_id=router_res.used_api_id if req.selected_model is not None else decision.recommended_api_id,
+            recommended_company=winner_company,
+            recommended_host=winner_host,
+            recommended_snapshot_date=winner_snapshot,
             primary_benchmark=decision.primary_benchmark,
             quality_threshold_tau=decision.quality_threshold_tau,
             risk_tolerance=req.risk_tolerance,
-            explanation=decision.explanation,
+            explanation=explanation,
             relaxation_advice=decision.relaxation_advice,
             profile=PromptProfileOut(
                 domain=profile.domain,
@@ -220,7 +295,7 @@ class VerdeService:
                 head_confidence=profile.head_confidence,
                 uncertain_fields=list(profile.uncertain_fields),
                 manual_fields=list(profile.manual_fields),
-                base_quality_ratio=req.min_quality_ratio,
+                base_quality_ratio=base_ratio,
                 effective_quality_ratio=effective_ratio,
             ),
             baseline_comparison=baseline_comp,

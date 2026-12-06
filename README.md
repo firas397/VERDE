@@ -1,34 +1,50 @@
-# VERDE
+# VERDE — Verified Environmental Routing Decision Engine
 
-VERDE is a reproducible, ML-assisted LLM model-selection prototype. It analyzes an incoming prompt, forms a typed profile, applies hard feasibility constraints to the latest available catalog snapshot, and deterministically selects the lowest-energy feasible candidate. The current router is a **simulation**: it does not call an LLM provider.
+**VERDE** is a reproducible, ML-assisted sustainable LLM router built for the **MindShift 3.0** challenge. For every prompt, VERDE predicts task complexity, filters candidate models from dated snapshots of `data/raw/master_environmental_dataset.csv` against quality and latency thresholds, selects the lowest-energy qualified model with deterministic carbon and water accounting, and routes the request live via **Groq** / **OpenRouter** (with automatic fallback and simulation support).
 
-## What the system does
+---
 
-1. A calibrated prompt analyzer predicts a canonical domain, reasoning need, and expected visible-answer length.
-2. The prompt's input length is mapped separately to the catalog's `Short`, `Medium`, `Long`, or `Extra Long` bucket.
-3. Explicit user settings override analyzer predictions field by field. Analyzer uncertainty falls back to `general` domain and `high` reasoning need; lower selection-head confidence raises the quality floor (`tau`).
-4. The selector keeps deterministic benchmark selection, feasibility filtering, and energy minimization. It does not use a learned model router.
-5. Candidate energy is a snapshot-derived estimate based on documented infrastructure inputs, not a directly metered per-request value. TTFT is a catalog observation. The UI and receipt show the corresponding snapshot date. Carbon and water are derived deterministically from the snapshot energy estimate and catalog infrastructure factors.
+## Challenge Fit & Eliminator Checklist
 
-Expected output length is not interchangeable with input prompt length. It is currently a profile output for transparency; it does not change the catalog length bucket or request token limit.
+| Criterion | Status in VERDE | Location |
+| :--- | :--- | :--- |
+| **GitHub Repository** | Public source repository | [github.com/firas397/VERDE](https://github.com/firas397/VERDE) |
+| **README & Setup** | Full architecture, setup & reproduction steps | [README.md](./README.md) |
+| **Dependencies & License** | Python + Node dependencies, MIT License | [requirements.txt](./requirements.txt), [frontend/package.json](./frontend/package.json), [LICENSE](./LICENSE) |
+| **Working Prototype** | FastAPI REST API + Next.js UI + Streamlit UI | [src/api/main.py](./src/api/main.py), [frontend/](./frontend/), [app.py](./app.py) |
+| **Demo** | End-to-end automated CLI demo & recording guide | [scripts/demo_e2e.py](./scripts/demo_e2e.py), [docs/DEMO.md](./docs/DEMO.md) |
+| **Presentation Materials** | Markdown & standalone HTML slide deck | [docs/VERDE_Presentation.md](./docs/VERDE_Presentation.md), [docs/VERDE_Slides.html](./docs/VERDE_Slides.html) |
+| **Fits the Challenge** | Optimizes Energy (Wh), Carbon (gCO2e), Water (Site/Source mL), Latency (TTFT), and Quality (`tau`) | [src/decision/optimizer.py](./src/decision/optimizer.py), [src/models/impact_calculator.py](./src/models/impact_calculator.py) |
+| **Uses Required Dataset** | Ingests, cleans, audits, and routes over `master_environmental_dataset.csv` | [data/raw/master_environmental_dataset.csv](./data/raw/master_environmental_dataset.csv), [src/data/run_phase1.py](./src/data/run_phase1.py) |
 
-## Architecture
+---
+
+## How the System Works
 
 ```text
-prompt
-  -> prompt analyzer (domain / reasoning_need / expected_output_length_bucket)
-  -> PromptProfile + per-head confidence + uncertain state
-  -> manual field overrides
-  -> effective domain, reasoning need, quality floor, input-length catalog bucket
-  -> snapshot catalog -> hard constraints -> deterministic energy minimization
-  -> simulated route + dated provenance receipt
+User prompt (+ optional Model selector / Constraints)
+  -> Calibrated PromptAnalyzer (domain, reasoning_need, expected_output_length_bucket)
+  -> Input length bucket mapping (Short / Medium / Long / Extra Long)
+  -> Adaptive quality floor & latency policy (or manual constraints)
+  -> Snapshot catalog from master_environmental_dataset.csv
+  -> Hard feasibility filtering + deterministic Carbon & Site/Source Water calculation
+  -> Lowest-energy feasible candidate selection (auto-switches UI model selector)
+  -> Live execution (Groq / OpenRouter) with automatic fallback or simulation receipt
 ```
 
-The analyzer trains only on `.py` scripts and tabular data. Domain and reasoning heads are retained only when grouped cross-validation shows a positive 95% group-bootstrap interval for macro-F1 improvement over the fold-specific majority classifier. The expected-output-length target measures visible answer text after any `</think>` block, using whitespace word-count buckets (`short` ≤256, `medium` ≤768, `long` >768). These labels are heuristic proxies, not tokenizer token counts.
+### Key Design Principles
 
-Environmental energy and latency models are used only for offline horizon-forecast experiments; they are not loaded by the selector. Rolling-origin forecasts are evaluated at +30/+60/+90 days against a persistence baseline (the latest observed value). Residual intervals are calibrated from earlier forecast origins and evaluated on later origins, including Short-specific calibration per horizon when sufficient rows exist. Reports show nominal versus observed coverage and the origin gap; undercoverage or a long gap is a warning, not a basis for a performance claim. These forecasts and intervals are not used to route requests.
+1. **Dataset-Grounded (`master_environmental_dataset.csv`):** Phase 1 cleans `59,926` rows across `82` unique models, `8` companies, `6` hosts, and `402` daily snapshots (`2025-09-10` to `2026-11-18`) with physics verification errors below `1e-7`.
+2. **Adaptive Automatic Routing:** When no explicit quality/latency floor is forced, `VerdeService.route()` adapts thresholds from the prompt's calibrated reasoning need (`low` -> quality ratio `0.45`, TTFT cap `3.0 s`; `medium` -> `0.75`, `15.0 s`; `high` -> `0.85`). Simple prompts automatically switch from heavy models down to fast, low-energy models, while complex reasoning prompts route to stronger reasoning models.
+3. **Manual Pinning Option:** Users can browse all catalog models in the UI dropdown and either let VERDE auto-switch on submit (default) or check **Lock model** to force a specific candidate.
+4. **Honest Provenance:** Candidate energy is clearly marked as a snapshot-derived estimate (`Mean Combined Energy (Wh)`), TTFT as `measured_at_snapshot`, quality as `measured_benchmark`, and carbon/water are derived deterministically from catalog `CIF`, `WUE (Site)`, `WUE (Source)`, and `PUE`.
+5. **Conservative Uncertainty Handling:** When calibrated PromptAnalyzer confidence falls below its threshold, VERDE falls back conservatively (`general` domain / `high` reasoning) and raises the quality floor monotonically.
 
-## Requirements and setup
+---
+
+## Requirements & Setup
+
+### 1. Python Environment (Backend + ML Pipeline + Legacy UI)
 
 Python 3.10+ is recommended. From the repository root:
 
@@ -39,16 +55,27 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-The repository expects these source files to exist:
+Configure optional live LLM routing keys (never commit `.env`):
 
-- `data/raw/master_environmental_dataset.csv`
-- `data/raw/router_dataset_openai_gpt-oss-120b.jsonl`
+```powershell
+copy .env.example .env
+# Edit .env and add GROQ_API_KEY and/or OPENROUTER_API_KEY
+```
 
-Their redistribution terms are not established by this repository; see [DATA_USAGE.md](./DATA_USAGE.md). Do not assume that the code license grants rights to either dataset.
+### 2. Required Datasets
 
-## Reproduce the pipeline
+The repository expects these source files under `data/raw/`:
 
-Run commands from the repository root, in order:
+- `data/raw/master_environmental_dataset.csv` (environmental, energy, latency, infrastructure, and benchmark snapshots)
+- `data/raw/router_dataset_openai_gpt-oss-120b.jsonl` (prompt-labeling source for the calibrated PromptAnalyzer)
+
+See [DATA_USAGE.md](./DATA_USAGE.md) for dataset provenance and upstream licensing notes.
+
+---
+
+## Reproduce the Data & ML Pipeline
+
+Run from the repository root in order:
 
 ```powershell
 python -m src.data.run_phase1
@@ -59,11 +86,11 @@ python -m src.models.train_energy
 python -m src.models.train_latency
 ```
 
-The scripts write cleaned/feature data, evaluation reports, and local artifacts to `data/processed/`, `reports/`, and `artifacts/`. Only the prompt analyzer is retained as a local inference model; energy/latency ML is confined to offline horizon-forecast experiments and is not exported for routing. Model artifacts are ignored by Git; retrain the analyzer after cloning. Prompt analyzer training reports grouped out-of-fold metrics, confidence calibration, and whether each head passed its baseline gate.
+Artifacts are written to `data/processed/`, `reports/`, and `artifacts/` (`artifacts/*.joblib` is gitignored so retrain `train_prompt_analyzer` after a fresh clone).
 
-Some checked-in forecast reports predate the origin-only evaluation protocol and are marked retired in `reports/model_card.md`. Regenerate them with the commands above before citing horizon metrics or interval coverage.
+---
 
-Run the app after the prompt analyzer artifact has been generated:
+## Run the Application
 
 ### Option A — FastAPI Backend + Next.js Frontend (Recommended)
 
@@ -71,7 +98,7 @@ Run the app after the prompt analyzer artifact has been generated:
    ```powershell
    .\.venv\Scripts\uvicorn.exe src.api.main:app --reload --port 8000
    ```
-   Interactive OpenAPI docs are available at `http://localhost:8000/docs`.
+   OpenAPI docs are available at `http://localhost:8000/docs`.
 
 2. **Start the Next.js TypeScript Frontend** (requires Node.js 20+):
    ```powershell
@@ -82,42 +109,58 @@ Run the app after the prompt analyzer artifact has been generated:
    ```
    Open `http://localhost:3000`.
 
-### Option B — Legacy Streamlit Prototype
+### Option B — Streamlit Prototype
 
 ```powershell
-streamlit run app.py
+.\.venv\Scripts\streamlit.exe run app.py
 ```
 
-The app is simulation-only. It does not send prompts to external model providers.
+### Option C — End-to-End CLI Demo
+
+```powershell
+.\.venv\Scripts\python.exe scripts\demo_e2e.py
+```
+
+---
 
 ## Tests
 
+Run the full automated verification suite (`23` tests covering Phase 1 cleaning, leakage-free feature engineering, forecasting backtests, impact physics, prompt profile calibration, router fallback/refusal, and FastAPI REST endpoints):
+
 ```powershell
-python -m pytest
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Focused tests cover profile uncertainty and overrides, whether analyzer-selected domains can change the selected model, feasibility filtering, persistence forecasts, and protection against using post-origin observations to construct forecast features.
+---
 
-## Repository map
+## Presentation & Demo Materials
+
+- **Slide Deck (Markdown):** [docs/VERDE_Presentation.md](./docs/VERDE_Presentation.md)
+- **Standalone Browser / Printable PDF Slides:** [docs/VERDE_Slides.html](./docs/VERDE_Slides.html)
+- **Demo Guide & Recording Checklist:** [docs/DEMO.md](./docs/DEMO.md)
+
+---
+
+## Repository Map
 
 ```text
-app.py
+app.py                         # Streamlit UI delegating to VerdeService
+scripts/demo_e2e.py            # Reproducible CLI demo showcasing low vs high routing
+docs/                          # Presentation slides and demo walkthrough
 src/
-  data/          # data cleaning, audit, and exploratory summaries
-  features/      # feature construction, prompt labels, and temporal splits
-  models/        # prompt analyzer and offline forecast training
-  evaluation/    # rolling-origin evaluation and intervals
-  decision/      # PromptProfile, constraints, catalog, deterministic selector
-  router/        # simulation-only routing
-  api/           # FastAPI REST backend (schemas, service, endpoints)
-frontend/        # Next.js + TypeScript + Tailwind web interface
-tests/           # Python unit and API integration tests
-data/            # supplied raw and derived datasets
-reports/         # audit, training, and evaluation outputs
+  api/                         # FastAPI REST API (main.py, schemas.py, service.py)
+  data/                        # Phase 1 cleaning & auditing of master_environmental_dataset.csv
+  features/                    # Phase 2 causal features, temporal splits & prompt labels
+  models/                      # PromptAnalyzer, impact calculator, offline forecast trainers
+  evaluation/                  # Rolling-origin temporal evaluation & conformal intervals
+  decision/                    # PromptProfile, constraints, snapshot catalog, deterministic optimizer
+  router/                      # Groq/OpenRouter live routing, fallback & simulation
+frontend/                      # Next.js 15 + TypeScript + Tailwind web interface
+tests/                         # Unit & API integration tests (pytest)
+data/                          # Raw (master_environmental_dataset.csv) and processed parquet tables
+reports/                       # Data dictionary, quality checks, model card, figures
 ```
-
-All Python training, evaluation, utility, and test components are `.py` files; the project does not use Jupyter notebooks.
 
 ## License
 
-Original project code is provided under the MIT License in [LICENSE](./LICENSE). Dataset terms remain separate and are described in [DATA_USAGE.md](./DATA_USAGE.md).
+Original project code is provided under the MIT License in [LICENSE](./LICENSE). Dataset attribution and terms are documented separately in [DATA_USAGE.md](./DATA_USAGE.md).

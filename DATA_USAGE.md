@@ -12,4 +12,4 @@ The repository does not include verified upstream source URLs, complete attribut
 
 Before downloading, using, redistributing, or publishing results from these data, users must identify each upstream source and independently verify its current terms, attribution requirements, privacy constraints, and any restrictions on derived data. If those terms cannot be established, do not redistribute or use the affected data. Add source URLs, access dates, license/terms references, and any required attribution to this declaration when verified.
 
-VERDE's app runs in simulation mode and does not transmit prompts to external model providers. Users remain responsible for handling local prompt and dataset content in accordance with applicable permissions and policies.
+VERDE supports both deterministic simulation mode (no external provider calls) and optional live provider routing via Groq/OpenRouter when API keys are configured in `.env`. Users remain responsible for handling local prompt and dataset content in accordance with applicable permissions and policies.

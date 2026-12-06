@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { CandidatesLedger } from "@/components/CandidatesLedger";
 import { DecisionReceipt } from "@/components/DecisionReceipt";
-import { ProfileSummary } from "@/components/ProfileSummary";
 import { PromptComposer } from "@/components/PromptComposer";
 import { ApiError, fetchCatalogOptions, routePrompt } from "@/lib/api";
 import type { CatalogOptions, RouteRequest, RouteResponse } from "@/lib/types";
@@ -72,7 +71,12 @@ export default function HomePage() {
       </header>
 
       <div className="space-y-6">
-        <PromptComposer options={options} loading={loading} onSubmit={handleRoute} />
+        <PromptComposer
+          options={options}
+          result={result}
+          loading={loading}
+          onSubmit={handleRoute}
+        />
 
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-sm text-red-900">
@@ -82,15 +86,10 @@ export default function HomePage() {
 
         {result && (
           <>
-            <ProfileSummary
-              profile={result.profile}
-              thresholdTau={result.quality_threshold_tau}
-            />
             <DecisionReceipt result={result} />
             <CandidatesLedger
               candidates={result.candidates}
               primaryBenchmark={result.primary_benchmark}
-              thresholdTau={result.quality_threshold_tau}
             />
           </>
         )}

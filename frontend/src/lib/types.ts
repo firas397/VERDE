@@ -17,7 +17,8 @@ export interface RouteRequest {
   domain?: DomainOption | null;
   reasoning_level?: ReasoningOption | null;
   expected_output_length_bucket?: OutputLengthOption | null;
-  min_quality_ratio: number;
+  selected_model?: string | null;
+  min_quality_ratio?: number | null;
   max_latency_s?: number | null;
   max_energy_wh?: number | null;
   max_carbon_gco2e?: number | null;
@@ -126,6 +127,7 @@ export interface ProvenanceMap {
 
 export interface RouteResponse {
   status: "RECOMMENDED" | "NO_FEASIBLE_CANDIDATE";
+  routing_mode: "auto" | "manual";
   recommended_model: string | null;
   recommended_api_id: string | null;
   recommended_company: string | null;
@@ -143,9 +145,18 @@ export interface RouteResponse {
   candidates: Candidate[];
 }
 
+export interface ModelOption {
+  model: string;
+  api_id: string;
+  company: string;
+  host: string;
+  size?: string | null;
+}
+
 export interface CatalogOptions {
   companies: string[];
   hosts: string[];
+  models: ModelOption[];
   domains: DomainOption[];
   reasoning_levels: ReasoningOption[];
   output_length_buckets: OutputLengthOption[];

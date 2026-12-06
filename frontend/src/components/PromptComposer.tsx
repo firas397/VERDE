@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   CatalogOptions,
   DomainOption,
@@ -9,15 +9,21 @@ import type {
   ReasoningOption,
   RiskTolerance,
   RouteRequest,
+  RouteResponse,
 } from "@/lib/types";
 
 interface PromptComposerProps {
   options: CatalogOptions | null;
+  result: RouteResponse | null;
   loading: boolean;
   onSubmit: (payload: RouteRequest) => void;
 }
 
 const PRESETS: Array<{ label: string; prompt: string }> = [
+  {
+    label: "Simple fact",
+    prompt: "What is the capital of France?",
+  },
   {
     label: "Coding task",
     prompt: "Write a Python function to validate and clean a CSV dataset with unit tests.",
@@ -36,13 +42,19 @@ const PRESETS: Array<{ label: string; prompt: string }> = [
   },
 ];
 
-export function PromptComposer({ options, loading, onSubmit }: PromptComposerProps) {
+export function PromptComposer({ options, result, loading, onSubmit }: PromptComposerProps) {
   const [prompt, setPrompt] = useState<string>(PRESETS[0].prompt);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [pinModel, setPinModel] = useState<boolean>(false);
+  const [switchedFromModel, setSwitchedFromModel] = useState<string | null>(null);
+  const [submittedFromModel, setSubmittedFromModel] = useState<string>("");
 
   const [domain, setDomain] = useState<DomainOption | "">("");
   const [reasoningLevel, setReasoningLevel] = useState<ReasoningOption | "">("");
   const [outputLength, setOutputLength] = useState<OutputLengthOption | "">("");
+  const [useCustomQuality, setUseCustomQuality] = useState<boolean>(false);
   const [minQualityRatio, setMinQualityRatio] = useState<number>(0.8);
   const [maxLatencyS, setMaxLatencyS] = useState<string>("");
   const [maxEnergyWh, setMaxEnergyWh] = useState<string>("");
@@ -57,6 +69,31 @@ export function PromptComposer({ options, loading, onSubmit }: PromptComposerPro
     setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   }
 
+  useEffect(() => {
+    if (!result) return;
+    const routed = result.router.used_model ?? result.recommended_model ?? "";
+    if (result.routing_mode === "auto") {
+      setPinModel(false);
+      if (submittedFromModel && routed && submittedFromModel !== routed) {
+        setSwitchedFromModel(submittedFromModel);
+      } else {
+        setSwitchedFromModel(null);
+      }
+      setSelectedModel(routed);
+    } else if (routed) {
+      setSwitchedFromModel(null);
+      setSelectedModel(routed);
+    }
+  }, [result, submittedFromModel]);
+
+  function handleModelChange(value: string) {
+    setSelectedModel(value);
+    setSwitchedFromModel(null);
+    if (value === "") {
+      setPinModel(false);
+    }
+  }
+
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!prompt.trim() || loading) return;
@@ -66,12 +103,16 @@ export function PromptComposer({ options, loading, onSubmit }: PromptComposerPro
       return raw.trim() !== "" && Number.isFinite(val) && val > 0 ? val : null;
     };
 
+    const activePin = pinModel && selectedModel !== "" ? selectedModel : null;
+    setSubmittedFromModel(activePin ? "" : selectedModel);
+
     onSubmit({
       prompt,
       domain: domain === "" ? null : domain,
       reasoning_level: reasoningLevel === "" ? null : reasoningLevel,
       expected_output_length_bucket: outputLength === "" ? null : outputLength,
-      min_quality_ratio: minQualityRatio,
+      selected_model: activePin,
+      min_quality_ratio: useCustomQuality ? minQualityRatio : null,
       max_latency_s: parsePositive(maxLatencyS),
       max_energy_wh: parsePositive(maxEnergyWh),
       max_carbon_gco2e: parsePositive(maxCarbonG),
@@ -119,13 +160,58 @@ export function PromptComposer({ options, loading, onSubmit }: PromptComposerPro
       />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setShowAdvanced((prev) => !prev)}
-          className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          {showAdvanced ? "Hide constraints and overrides" : "Constraints and overrides"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label htmlFor="model-select" className="font-medium text-muted">
+              Model:
+            </label>
+            <select
+              id="model-select"
+              value={selectedModel}
+              onChange={(e) => handleModelChange(e.target.value)}
+              className="max-w-[260px] rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink focus:border-forest focus:outline-none"
+            >
+              <option value="">Auto (VERDE selects)</option>
+              {selectedModel !== "" &&
+                !(options?.models ?? []).some((m) => m.model === selectedModel) && (
+                  <option value={selectedModel}>{selectedModel}</option>
+                )}
+              {(options?.models ?? []).map((m) => (
+                <option key={m.model} value={m.model}>
+                  {m.model} · {m.company}
+                </option>
+              ))}
+            </select>
+            {selectedModel !== "" && (
+              <label className="flex cursor-pointer items-center gap-1.5 rounded border border-border bg-canvas px-2 py-1 text-[11px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={pinModel}
+                  onChange={(e) => setPinModel(e.target.checked)}
+                  className="accent-forest"
+                />
+                <span>Lock model</span>
+              </label>
+            )}
+            <span className="font-mono text-[11px] text-forest">
+              {pinModel && selectedModel !== ""
+                ? "Locked (manual)"
+                : switchedFromModel
+                ? `Auto-switched from ${switchedFromModel}`
+                : selectedModel
+                ? "Auto-route ON (adapts on submit)"
+                : "Auto-route ON"}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            {showAdvanced ? "Hide constraints and overrides" : "Constraints and overrides"}
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs text-muted">
@@ -213,16 +299,30 @@ export function PromptComposer({ options, loading, onSubmit }: PromptComposerPro
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted">
-                Quality ratio ({minQualityRatio.toFixed(2)})
-              </label>
+              <div className="mb-1 flex items-center justify-between text-xs font-medium text-muted">
+                <span>
+                  Quality ratio ({useCustomQuality ? minQualityRatio.toFixed(2) : "Auto"})
+                </span>
+                {useCustomQuality && (
+                  <button
+                    type="button"
+                    onClick={() => setUseCustomQuality(false)}
+                    className="text-[11px] text-forest hover:underline"
+                  >
+                    Auto
+                  </button>
+                )}
+              </div>
               <input
                 type="range"
-                min={0.5}
+                min={0.35}
                 max={1.0}
                 step={0.02}
                 value={minQualityRatio}
-                onChange={(e) => setMinQualityRatio(Number(e.target.value))}
+                onChange={(e) => {
+                  setUseCustomQuality(true);
+                  setMinQualityRatio(Number(e.target.value));
+                }}
                 className="w-full accent-forest"
               />
             </div>

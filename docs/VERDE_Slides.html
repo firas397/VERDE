@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERDE — MindShift 3.0 Presentation</title>
+  <style>
+    :root {
+      --canvas: #f6f7f4;
+      --surface: #ffffff;
+      --ink: #132119;
+      --muted: #58685e;
+      --forest: #245236;
+      --forest-soft: #e6efe9;
+      --border: #d9e1dc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .deck { max-width: 1040px; margin: 0 auto; padding: 24px 20px 80px; }
+    .controls {
+      position: fixed; bottom: 20px; right: 24px; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(19,33,25,0.08);
+      font-size: 13px;
+    }
+    .controls button {
+      border: 1px solid var(--border); background: var(--canvas); color: var(--ink);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .controls button:hover { border-color: var(--forest); color: var(--forest); }
+    .slide {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 44px 48px; margin-bottom: 24px; min-height: 540px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(19,33,25,0.04);
+    }
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--forest);
+      margin-bottom: 8px; font-weight: 600;
+    }
+    h1 { font-size: 38px; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 16px; }
+    h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.015em; margin-bottom: 20px; }
+    p.lead { font-size: 18px; color: var(--muted); max-width: 780px; }
+    ul { margin-top: 12px; padding-left: 20px; }
+    li { margin-bottom: 10px; font-size: 16px; }
+    li strong { color: var(--ink); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .card {
+      border: 1px solid var(--border); background: var(--canvas);
+      border-radius: 10px; padding: 16px 18px;
+    }
+    .card .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .card .val { font-family: ui-monospace, Menlo, monospace; font-size: 22px; font-weight: 700; color: var(--forest); margin-top: 6px; }
+    .card .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    pre {
+      background: var(--canvas); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px; font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+      overflow-x: auto; margin-top: 14px; color: var(--ink);
+    }
+    code { font-family: ui-monospace, Menlo, monospace; background: var(--forest-soft); color: var(--forest); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted);
+    }
+    @media print {
+      body { background: #fff; }
+      .controls { display: none; }
+      .deck { max-width: none; padding: 0; }
+      .slide { page-break-after: always; break-after: page; margin: 0; border-radius: 0; min-height: 95vh; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide">
+      <div>
+        <div class="kicker">VERDE · MindShift 3.0</div>
+        <h1>Verified Environmental Routing Decision Engine</h1>
+        <p class="lead">
+          ML-assisted, constraint-verified LLM routing that selects the lowest-energy qualified model
+          per prompt while accounting for carbon emissions, site/source water, and latency.
+        </p>
+        <div class="grid-4">
+          <div class="card"><div class="label">Dataset Rows</div><div class="val">59,926</div><div class="sub">master_environmental_dataset.csv</div></div>
+          <div class="card"><div class="label">Models Audited</div><div class="val">82</div><div class="sub">Across 8 companies, 6 hosts</div></div>
+          <div class="card"><div class="label">Daily Snapshots</div><div class="val">402</div><div class="sub">2025-09-10 to 2026-11-18</div></div>
+          <div class="card"><div class="label">Test Suite</div><div class="val">23/23</div><div class="sub">Passing pytest checks</div></div>
+        </div>
+      </div>
+      <div class="footer"><span>VERDE · Sustainable AI Routing</span><span>Slide 1 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Problem &amp; Challenge Fit</div>
+        <h2>Routing Simple Prompts to Frontier Models Wastes Energy &amp; Water</h2>
+        <ul>
+          <li><strong>The Problem:</strong> Sending factual Q&amp;A or lightweight tasks to flagship reasoning models incurs unnecessary energy, carbon, and datacenter water footprint.</li>
+          <li><strong>VERDE's Approach:</strong> Measure prompt complexity first, enforce domain-matched benchmark thresholds (<code>tau</code>), and minimize per-request energy across all feasible models.</li>
+          <li><strong>Deterministic Environmental Accounting:</strong>
+            <ul>
+              <li><code>Carbon (gCO2e) = CIF * Energy (Wh)</code></li>
+              <li><code>Water Site (mL) = (WUE_Site / PUE) * Energy (Wh)</code></li>
+              <li><code>Water Source (mL) = WUE_Source * Energy (Wh)</code></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="footer"><span>Challenge Fit</span><span>Slide 2 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Dataset Usage</div>
+        <h2>Grounded in <code>master_environmental_dataset.csv</code></h2>
+        <ul>
+          <li><strong>Phase 1 Cleaning &amp; Audit:</strong> Parses percentage benchmarks, signed scores, comma-formatted token speeds, and context windows across <code>59,926</code> rows.</li>
+          <li><strong>Physical Verification:</strong> Verified carbon and site/source water identities hold within <code>7.37e-8</code> max absolute error across the cleaned dataset.</li>
+          <li><strong>Snapshot Provenance:</strong> Candidate selection uses dated catalog observations (no unverified ML energy guesses at routing time), showing exact snapshot dates on every receipt.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>src/data/ &amp; src/decision/</span><span>Slide 3 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">System Architecture</div>
+        <h2>Calibrated ML Profiling + Deterministic Selection</h2>
+        <pre>Prompt
+  -&gt; PromptAnalyzer (TF-IDF + LogisticRegression + Temperature Calibration)
+     Predicts domain, reasoning_need, expected_output_length_bucket
+  -&gt; Adaptive Policy (when unconstrained):
+     low reasoning    -&gt; ratio 0.45, max TTFT 3.0 s
+     medium reasoning -&gt; ratio 0.75, max TTFT 15.0 s
+     high / uncertain -&gt; ratio 0.85, no TTFT cap
+  -&gt; Snapshot Feasibility Filter &amp; Energy Minimization
+  -&gt; Live Router (Groq / OpenRouter) + Fallback + Simulation Receipt</pre>
+        <ul>
+          <li><strong>Uncertainty Guardrail:</strong> Low-confidence heads fall back conservatively (<code>general</code> / <code>high</code>) and raise the quality floor monotonically.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>src/models/ &amp; src/decision/</span><span>Slide 4 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Full-Stack Application</div>
+        <h2>FastAPI REST Backend + Next.js TypeScript UI</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label">Backend API (FastAPI)</div>
+            <ul>
+              <li><code>GET /api/health</code> — readiness &amp; live providers</li>
+              <li><code>GET /api/options</code> — full model catalog &amp; filters</li>
+              <li><code>POST /api/route</code> — adaptive routing or pinned execution</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Frontend UI (Next.js + Tailwind)</div>
+            <ul>
+              <li>All-models dropdown that <strong>auto-switches</strong> on prompt submit</li>
+              <li>Explicit <code>Lock model</code> toggle for manual overrides</li>
+              <li>Environmental &amp; Latency Receipt + Candidate Ledger table</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>src/api/ &amp; frontend/</span><span>Slide 5 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Live Verification</div>
+        <h2>Adaptive Model Switching Demonstrated Live</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label">Simple Prompt (Low Complexity)</div>
+            <div class="val">GPT-4.1 mini</div>
+            <div class="sub">"What is the capital of France?"</div>
+            <ul>
+              <li>Status: <code>LIVE_OK</code> via Groq (<code>openai/gpt-oss-20b</code>)</li>
+              <li>Quality floor: <code>tau = 44.32</code> (<code>ratio = 0.47</code>)</li>
+              <li>Savings vs <code>Claude 4.1 Opus</code>: <code>-1.884 Wh</code>, <code>-0.68 s</code> TTFT</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Complex Prompt (Math Proof)</div>
+            <div class="val">Grok 3 mini Reasoning (high)</div>
+            <div class="sub">"Prove infinitely many primes congruent to 3 mod 4."</div>
+            <ul>
+              <li>Status: <code>LIVE_OK</code> via OpenRouter (<code>x-ai/grok-4.3</code>)</li>
+              <li>Quality floor: <code>tau = 73.45</code> (<code>ratio = 0.77</code>)</li>
+              <li>Savings vs <code>o3</code>: <code>-2.250 Wh</code> energy</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>scripts/demo_e2e.py</span><span>Slide 6 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Reliability &amp; Quality Assurance</div>
+        <h2>Tested Pipeline, Explicit Fallbacks, Zero Silent Relaxation</h2>
+        <ul>
+          <li><strong>Provider Fallback:</strong> If a live model is unavailable or fails, VERDE steps sequentially through remaining feasible candidates and records <code>fallback_triggered</code>.</li>
+          <li><strong>Constraint Refusal:</strong> When zero candidates satisfy constraints, VERDE returns <code>NO_FEASIBLE_CANDIDATE</code> with exact <code>relaxation_advice</code>.</li>
+          <li><strong>23 Automated Tests:</strong> Covers data cleaning, leakage-free causal lags, horizon forecasting backtests, physics verification, prompt calibration, and REST API routes.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>tests/ &amp; reports/</span><span>Slide 7 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Conclusion</div>
+        <h2>Reproducible, Measurable, Production-Structured Sustainable AI</h2>
+        <ul>
+          <li><strong>Open &amp; Reproducible:</strong> MIT-licensed code, pinned dependencies (<code>requirements.txt</code>, <code>frontend/package.json</code>), and end-to-end CLI demo.</li>
+          <li><strong>Next Enhancements:</strong> Regional carbon-intensity telemetry integration, additional provider adapters, and containerized deployment.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>github.com/firas397/VERDE</span><span>Slide 8 / 8</span></div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+    <span style="color: var(--muted);">Tip: Use Chrome Print -&gt; Save as PDF (Landscape)</span>
+  </div>
+</body>
+</html>

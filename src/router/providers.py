@@ -45,15 +45,16 @@ GROQ_MODEL_MAP: dict[str, str] = {
 
 # Explicit catalog API ID / Model -> OpenRouter slug overrides
 OPENROUTER_MODEL_OVERRIDES: dict[str, str] = {
-    "grok-3-mini-beta": "x-ai/grok-3-mini-beta",
-    "grok-3-beta": "x-ai/grok-3-beta",
-    "grok-4-0709": "x-ai/grok-4",
+    "grok-3-mini-beta": "x-ai/grok-4.3",
+    "grok-3-mini-fast-beta": "x-ai/grok-4.3",
+    "grok-3-beta": "x-ai/grok-4.3",
+    "grok-4-0709": "x-ai/grok-4.5",
     "gpt-5-2025-08-07": "openai/gpt-5",
     "gpt-5-mini-2025-08-07": "openai/gpt-5-mini",
     "gpt-5-nano-2025-08-07": "openai/gpt-5-nano",
     "o3-2025-04-16": "openai/o3",
-    "o3-mini-2025-01-31": "openai/o3-mini",
-    "o4-mini-2025-04-16": "openai/o4-mini",
+    "o3-mini-2025-01-31": "openai/o3",
+    "o4-mini-2025-04-16": "openai/o3",
     "gpt-4o": "openai/gpt-4o",
     "gpt-4o-mini": "openai/gpt-4o-mini",
     "gpt-4.1": "openai/gpt-4.1",
@@ -68,6 +69,7 @@ OPENROUTER_MODEL_OVERRIDES: dict[str, str] = {
     "claude-sonnet-4-20250514": "anthropic/claude-sonnet-4",
     "claude-sonnet-4-5-20250929": "anthropic/claude-sonnet-4.5",
     "claude-haiku-4-5-20251001": "anthropic/claude-haiku-4.5",
+    "claude-3-haiku-20240307": "anthropic/claude-3-haiku",
     "claude-opus-4-1-20250805": "anthropic/claude-opus-4.1",
     "mistral-large-2411": "mistralai/mistral-large-2411",
     "mistral-medium-2505": "mistralai/mistral-medium-3",
@@ -132,7 +134,7 @@ def call_provider_chat(
     prompt: str,
     reasoning_level: str = "any",
     max_tokens: int = 512,
-    timeout_s: float = 45.0,
+    timeout_s: float = 20.0,
 ) -> ProviderResult:
     """Execute a live chat completion call via Groq or OpenRouter."""
     if target.provider == "groq":
@@ -157,10 +159,20 @@ def call_provider_chat(
     if not api_key:
         raise ProviderCallError(f"Missing API key for provider '{target.provider}'.")
 
+    slug_lower = target.model_slug.lower()
+    is_reasoning_slug = any(
+        tok in slug_lower for tok in ("gpt-5", "gpt-oss", "/o3", "r1", "grok-4", "thinking")
+    )
+    effective_max_tokens = (
+        max(max_tokens, 1024)
+        if (is_reasoning_slug or reasoning_level in ("medium", "high"))
+        else max_tokens
+    )
+
     body: dict[str, object] = {
         "model": target.model_slug,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": max_tokens,
+        "max_tokens": effective_max_tokens,
     }
     if target.provider == "openrouter" and reasoning_level in ("low", "medium", "high"):
         body["reasoning"] = {"effort": reasoning_level}

@@ -24,6 +24,8 @@ def test_health_and_options_endpoints() -> None:
         o_data = opts.json()
         assert len(o_data["companies"]) > 0
         assert len(o_data["hosts"]) > 0
+        assert len(o_data["models"]) > 0
+        assert {"model", "api_id", "company", "host"}.issubset(o_data["models"][0].keys())
         assert "coding" in o_data["domains"]
         assert o_data["total_candidates_short"] > 0
 
@@ -143,3 +145,81 @@ def test_route_prompt_live_mode_mocked(monkeypatch) -> None:
         assert data["router"]["status"] == "LIVE_OK"
         assert data["router"]["provider"] in {"groq", "openrouter"}
         assert data["router"]["response_text"] == "Live mocked answer"
+
+
+def test_adaptive_auto_switch_and_manual_model_pinning() -> None:
+    app = create_app()
+    with TestClient(app) as client:
+        opts = client.get("/api/options").json()
+        available_models = [m["model"] for m in opts["models"]]
+        assert len(available_models) >= 2
+
+        # 1. Low-reasoning prompt with adaptive policy (min_quality_ratio & max_latency_s omitted)
+        low_resp = client.post(
+            "/api/route",
+            json={
+                "prompt": "What is the capital of France?",
+                "domain": "general",
+                "reasoning_level": "low",
+                "execution_mode": "simulation",
+            },
+        )
+        assert low_resp.status_code == 200
+        low_data = low_resp.json()
+        assert low_data["status"] == "RECOMMENDED"
+        assert low_data["routing_mode"] == "auto"
+        assert low_data["profile"]["base_quality_ratio"] == 0.45
+        low_model = low_data["router"]["used_model"]
+        assert low_model is not None
+
+        # 2. High-reasoning prompt with adaptive policy must switch to a different qualified model
+        high_resp = client.post(
+            "/api/route",
+            json={
+                "prompt": (
+                    "Prove by mathematical induction and modular arithmetic why there are "
+                    "infinitely many primes congruent to 3 mod 4, detailing every step."
+                ),
+                "domain": "math",
+                "reasoning_level": "high",
+                "execution_mode": "simulation",
+            },
+        )
+        assert high_resp.status_code == 200
+        high_data = high_resp.json()
+        assert high_data["status"] == "RECOMMENDED"
+        assert high_data["routing_mode"] == "auto"
+        assert high_data["profile"]["base_quality_ratio"] == 0.85
+        high_model = high_data["router"]["used_model"]
+        assert high_model is not None
+        assert low_model != high_model
+
+        # 3. Manual model pinning from the full catalog dropdown
+        pinned_target = next(m for m in opts["models"] if m["model"] != low_model)
+        pin_resp = client.post(
+            "/api/route",
+            json={
+                "prompt": "What is the capital of France?",
+                "selected_model": pinned_target["model"],
+                "execution_mode": "simulation",
+            },
+        )
+        assert pin_resp.status_code == 200
+        pin_data = pin_resp.json()
+        assert pin_data["status"] == "RECOMMENDED"
+        assert pin_data["routing_mode"] == "manual"
+        assert pin_data["router"]["used_model"] == pinned_target["model"]
+        assert pin_data["recommended_model"] == pinned_target["model"]
+        assert pin_data["recommended_company"] == pinned_target["company"]
+        assert pin_data["baseline_comparison"] is not None
+
+        # 4. Unknown pinned model returns HTTP 400
+        bad_pin = client.post(
+            "/api/route",
+            json={
+                "prompt": "Hello",
+                "selected_model": "Nonexistent-Model-XYZ",
+                "execution_mode": "simulation",
+            },
+        )
+        assert bad_pin.status_code == 400

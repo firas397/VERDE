@@ -83,7 +83,9 @@ export function DecisionReceipt({ result }: DecisionReceiptProps) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-forest">
-              Recommended Candidate
+              {result.routing_mode === "manual"
+                ? "Manually Pinned Model"
+                : "Recommended Candidate"}
             </div>
             <h2 className="mt-1 text-xl font-semibold text-ink">
               {result.router.used_model}

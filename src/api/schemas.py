@@ -35,7 +35,11 @@ class RouteRequest(BaseModel):
         default=None,
         description="Optional override for expected visible output length.",
     )
-    min_quality_ratio: float = Field(default=0.80, ge=0.0, le=1.0)
+    selected_model: Optional[str] = Field(
+        default=None,
+        description="Optional manual model name to pin; None triggers adaptive automatic routing.",
+    )
+    min_quality_ratio: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     max_latency_s: Optional[float] = Field(default=None, gt=0.0)
     max_energy_wh: Optional[float] = Field(default=None, gt=0.0)
     max_carbon_gco2e: Optional[float] = Field(default=None, gt=0.0)
@@ -152,6 +156,7 @@ class ProvenanceOut(BaseModel):
 
 class RouteResponse(BaseModel):
     status: Literal["RECOMMENDED", "NO_FEASIBLE_CANDIDATE"]
+    routing_mode: Literal["auto", "manual"] = "auto"
     recommended_model: Optional[str]
     recommended_api_id: Optional[str]
     recommended_company: Optional[str]
@@ -169,9 +174,18 @@ class RouteResponse(BaseModel):
     candidates: list[CandidateOut]
 
 
+class ModelOptionOut(BaseModel):
+    model: str
+    api_id: str
+    company: str
+    host: str
+    size: Optional[str] = None
+
+
 class CatalogOptionsOut(BaseModel):
     companies: list[str]
     hosts: list[str]
+    models: list[ModelOptionOut]
     domains: list[str]
     reasoning_levels: list[str]
     output_length_buckets: list[str]

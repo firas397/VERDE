@@ -61,32 +61,41 @@ def route_and_generate(
     unavailable_models: Iterable[str] = (),
     max_tokens: int = 512,
     execution_mode: str = "auto",  # "auto" | "live" | "simulation"
+    pinned_model: Optional[str] = None,
 ) -> RouterResponse:
     """Route to live Groq/OpenRouter APIs (with feasible fallback) or simulation mode."""
     t0 = time.perf_counter()
     unavailable = set(unavailable_models)
     ts = datetime.now(timezone.utc).isoformat()
 
-    if decision.status != "RECOMMENDED" or decision.recommended_model is None:
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return RouterResponse(
-            status="REFUSED",
-            used_model=None,
-            used_api_id=None,
-            originally_recommended_model=None,
-            fallback_triggered=False,
-            fallback_reason="No feasible candidate met user constraints.",
-            client_latency_ms=elapsed_ms,
-            timestamp_utc=ts,
-            response_text=(
-                "Routing refused: no candidate satisfied all constraints. "
-                + "; ".join(decision.relaxation_advice)
-            ),
-            provenance="deterministic_constraint_refusal",
-        )
+    if pinned_model is not None:
+        matched = decision.candidates[decision.candidates["Model"] == pinned_model].copy()
+        if matched.empty:
+            raise ValueError(f"Requested model '{pinned_model}' not found in active catalog.")
+        available_feasible = matched[~matched["Model"].isin(unavailable)]
+        primary_model = pinned_model
+    else:
+        if decision.status != "RECOMMENDED" or decision.recommended_model is None:
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            return RouterResponse(
+                status="REFUSED",
+                used_model=None,
+                used_api_id=None,
+                originally_recommended_model=None,
+                fallback_triggered=False,
+                fallback_reason="No feasible candidate met user constraints.",
+                client_latency_ms=elapsed_ms,
+                timestamp_utc=ts,
+                response_text=(
+                    "Routing refused: no candidate satisfied all constraints. "
+                    + "; ".join(decision.relaxation_advice)
+                ),
+                provenance="deterministic_constraint_refusal",
+            )
 
-    feasible = decision.candidates[decision.candidates["feasible"]].copy()
-    available_feasible = feasible[~feasible["Model"].isin(unavailable)]
+        feasible = decision.candidates[decision.candidates["feasible"]].copy()
+        available_feasible = feasible[~feasible["Model"].isin(unavailable)]
+        primary_model = decision.recommended_model
 
     if available_feasible.empty:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -94,10 +103,10 @@ def route_and_generate(
             status="REFUSED",
             used_model=None,
             used_api_id=None,
-            originally_recommended_model=decision.recommended_model,
+            originally_recommended_model=primary_model,
             fallback_triggered=True,
             fallback_reason=(
-                f"Primary model '{decision.recommended_model}' and all other feasible "
+                f"Primary model '{primary_model}' and all other feasible "
                 "candidates are marked unavailable."
             ),
             client_latency_ms=elapsed_ms,
@@ -129,7 +138,7 @@ def route_and_generate(
                         reasoning_level=prefs.reasoning_level,
                         max_tokens=max_tokens,
                     )
-                    fb_triggered = cand_model != decision.recommended_model or bool(errors)
+                    fb_triggered = cand_model != primary_model or bool(errors)
                     fb_reason = (
                         f"Fallback to '{cand_model}' via {res.provider} ({res.model_slug}): "
                         + "; ".join(errors[:2])
@@ -140,7 +149,7 @@ def route_and_generate(
                         status="FALLBACK_LIVE_OK" if fb_triggered else "LIVE_OK",
                         used_model=cand_model,
                         used_api_id=cand_api_id,
-                        originally_recommended_model=decision.recommended_model,
+                        originally_recommended_model=primary_model,
                         fallback_triggered=fb_triggered,
                         fallback_reason=fb_reason,
                         client_latency_ms=res.client_latency_ms,
@@ -162,7 +171,7 @@ def route_and_generate(
                 status="REFUSED",
                 used_model=None,
                 used_api_id=None,
-                originally_recommended_model=decision.recommended_model,
+                originally_recommended_model=primary_model,
                 fallback_triggered=True,
                 fallback_reason="All live provider calls failed: " + " | ".join(errors[:3]),
                 client_latency_ms=elapsed_ms,
@@ -175,12 +184,12 @@ def route_and_generate(
     chosen = available_feasible.iloc[0]
     chosen_model = str(chosen["Model"])
     chosen_api_id = str(chosen["API ID"])
-    fallback_triggered = chosen_model != decision.recommended_model
+    fallback_triggered = chosen_model != primary_model
 
     if fallback_triggered:
         status = "FALLBACK_SIMULATED_OK"
         fb_reason = (
-            f"Primary '{decision.recommended_model}' unavailable; fell back to next "
+            f"Primary '{primary_model}' unavailable; fell back to next "
             f"lowest-energy feasible candidate '{chosen_model}'."
         )
     else:
@@ -208,7 +217,7 @@ def route_and_generate(
         status=status,
         used_model=chosen_model,
         used_api_id=chosen_api_id,
-        originally_recommended_model=decision.recommended_model,
+        originally_recommended_model=primary_model,
         fallback_triggered=fallback_triggered,
         fallback_reason=fb_reason,
         client_latency_ms=elapsed_ms,
