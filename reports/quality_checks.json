@@ -1,0 +1,178 @@
+{
+  "raw_shape": [
+    59926,
+    109
+  ],
+  "clean_shape": [
+    59926,
+    108
+  ],
+  "snapshot_date_min": "2025-09-10",
+  "snapshot_date_max": "2026-11-18",
+  "snapshot_count": 402,
+  "unique_models": 82,
+  "unique_api_ids": 62,
+  "unique_companies": 8,
+  "unique_hosts": 6,
+  "cleaning_corrections": {
+    "input_shape": [
+      59926,
+      109
+    ],
+    "dropped_columns": [
+      "Chatbot Arena"
+    ],
+    "percentage_columns": {
+      "AA-LCR (Long Context Reasoning)": {
+        "pct_stripped": 48729,
+        "dash_to_nan": 9332,
+        "uminus_replaced": 0
+      },
+      "AA-OmniscienceAccuracy": {
+        "pct_stripped": 31110,
+        "dash_to_nan": 8024,
+        "uminus_replaced": 0
+      },
+      "AA-OmniscienceNon-HallucinationRate": {
+        "pct_stripped": 24126,
+        "dash_to_nan": 15008,
+        "uminus_replaced": 0
+      },
+      "AIME 2024 (Competition Math)": {
+        "pct_stripped": 6135,
+        "dash_to_nan": 438,
+        "uminus_replaced": 0
+      },
+      "AIME 2025 (Competition Math)": {
+        "pct_stripped": 41863,
+        "dash_to_nan": 10340,
+        "uminus_replaced": 0
+      },
+      "APEX-Agents-AA": {
+        "pct_stripped": 93,
+        "dash_to_nan": 24427,
+        "uminus_replaced": 0
+      },
+      "CritPt (Physics Reasoning)": {
+        "pct_stripped": 34808,
+        "dash_to_nan": 11983,
+        "uminus_replaced": 0
+      },
+      "GDPval-AA": {
+        "pct_stripped": 26428,
+        "dash_to_nan": 12706,
+        "uminus_replaced": 0
+      },
+      "GPQA Diamond (Scientific Reasoning)": {
+        "pct_stripped": 50424,
+        "dash_to_nan": 1779,
+        "uminus_replaced": 0
+      },
+      "HumanEval (Coding)": {
+        "pct_stripped": 5641,
+        "dash_to_nan": 594,
+        "uminus_replaced": 0
+      },
+      "Humanity's Last Exam (Reasoning & Knowledge)": {
+        "pct_stripped": 50060,
+        "dash_to_nan": 2143,
+        "uminus_replaced": 0
+      },
+      "IFBench (Instruction Following)": {
+        "pct_stripped": 44335,
+        "dash_to_nan": 7868,
+        "uminus_replaced": 0
+      },
+      "LiveCodeBench (Coding)": {
+        "pct_stripped": 50057,
+        "dash_to_nan": 2146,
+        "uminus_replaced": 0
+      },
+      "MMLU-Pro (Reasoning & Knowledge)": {
+        "pct_stripped": 12325,
+        "dash_to_nan": 744,
+        "uminus_replaced": 0
+      },
+      "MMMU-Pro (Visual Reasoning)": {
+        "pct_stripped": 24112,
+        "dash_to_nan": 22679,
+        "uminus_replaced": 0
+      },
+      "Math 500 (Competition Math)": {
+        "pct_stripped": 6211,
+        "dash_to_nan": 414,
+        "uminus_replaced": 0
+      },
+      "SciCode (Coding)": {
+        "pct_stripped": 50129,
+        "dash_to_nan": 2074,
+        "uminus_replaced": 0
+      },
+      "Terminal-Bench Hard (Agentic Coding & Terminal Use)": {
+        "pct_stripped": 47369,
+        "dash_to_nan": 10539,
+        "uminus_replaced": 0
+      },
+      "\ud835\udf0f\u00b2-Bench Telecom (Agentic Tool Use)": {
+        "pct_stripped": 49804,
+        "dash_to_nan": 8479,
+        "uminus_replaced": 0
+      }
+    },
+    "signed_numeric_columns": {
+      "ArtificialAnalysisOmniscience Index": {
+        "dash_to_nan": 10567,
+        "uminus_replaced": 32629
+      }
+    },
+    "comma_numeric_columns": {
+      "MedianTokens/s": {
+        "commas_stripped": 1,
+        "dash_to_nan": 0
+      },
+      "P25Tokens/s": {
+        "commas_stripped": 1,
+        "dash_to_nan": 0
+      },
+      "P5Tokens/s": {
+        "commas_stripped": 1,
+        "dash_to_nan": 0
+      },
+      "P75Tokens/s": {
+        "commas_stripped": 1,
+        "dash_to_nan": 0
+      },
+      "P95Tokens/s": {
+        "commas_stripped": 11,
+        "dash_to_nan": 0
+      }
+    },
+    "context_window_parsed_rows": 59926,
+    "snapshot_date_parsed_rows": 59926,
+    "output_shape": [
+      59926,
+      108
+    ]
+  },
+  "duplicate_audit": {
+    "exact_duplicate_rows": 0,
+    "key_duplicate_rows": 1020,
+    "key_duplicate_groups": 501,
+    "models_affected": {
+      "DeepSeek V3 (DeepSeek)": 930,
+      "DeepSeek R1 (DeepSeek) [128k]": 54,
+      "DeepSeek R1 (DeepSeek)": 36
+    },
+    "median_energy_rel_spread": 0.018954184108141505,
+    "max_energy_rel_spread": 0.46003929274387984,
+    "policy": "keep_distinct_variants_and_group_by_key_in_temporal_splits"
+  },
+  "physical_verification": {
+    "carbon_eq_cif_times_energy_max_abs_err": 6.000000496442226e-09,
+    "water_source_eq_wue_source_times_energy_max_abs_err": 4.6347992110895575e-08,
+    "water_site_eq_wue_site_times_energy_div_pue_max_abs_err": 5.511807898983534e-09,
+    "water_total_eq_site_plus_source_max_abs_err": 7.36779668386589e-08,
+    "non_negative_violations": {},
+    "missing_energy_rows": 5
+  }
+}

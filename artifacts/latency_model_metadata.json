@@ -1,0 +1,112 @@
+{
+  "target_col": "First AnswerToken (s)",
+  "unit": "s",
+  "chosen_model": "Ridge(alpha=100.0) [full_causal]",
+  "ml_beats_baseline_val": true,
+  "ml_beats_baseline_test": true,
+  "best_baseline_val_mae": 7.471892235999252,
+  "best_baseline_test_mae": 7.713084517237467,
+  "best_ml_val_metrics": {
+    "n": 9049,
+    "mae": 0.884274568448171,
+    "rmse": 2.2878881956530432,
+    "r2": 0.9932032642270084,
+    "mape_pct": 11.727469649135777,
+    "mdape_pct": 5.664667939427763
+  },
+  "best_ml_test_metrics": {
+    "n": 9006,
+    "mae": 0.7031173696836003,
+    "rmse": 1.5528182585617656,
+    "r2": 0.9965400574728327,
+    "mape_pct": 16.046244054788605,
+    "mdape_pct": 5.831817782424962
+  },
+  "split_bounds": {
+    "train": [
+      "2025-09-10",
+      "2026-05-16",
+      41866
+    ],
+    "val": [
+      "2026-05-17",
+      "2026-08-02",
+      9049
+    ],
+    "test": [
+      "2026-08-03",
+      "2026-11-18",
+      9006
+    ]
+  },
+  "conformal_quantiles_90": {
+    "__global__": {
+      "q_low": -1.878835268490829,
+      "q_high": 1.9231966913564962
+    },
+    "Extra Long": {
+      "q_low": -2.6446433266815093,
+      "q_high": 4.321886213363266
+    },
+    "Long": {
+      "q_low": -1.8161331702593975,
+      "q_high": 1.5439970798599738
+    },
+    "Medium": {
+      "q_low": -1.2569021140036898,
+      "q_high": 1.2300285244772255
+    }
+  },
+  "test_uncertainty_all": {
+    "segment_by": "ALL",
+    "segment_value": "ALL",
+    "n": 9006,
+    "empirical_coverage": 0.9299355984898956,
+    "mean_width_wh": 2.9681581113312836,
+    "median_width_wh": 3.3601302501193686
+  },
+  "rolling_backtest_mean_by_horizon": [
+    {
+      "horizon_days": 30,
+      "model": "Baseline-Median",
+      "mae": 6.79176293475351,
+      "rmse": 15.707708457598226,
+      "r2": 0.6457674575236355
+    },
+    {
+      "horizon_days": 30,
+      "model": "Ridge(alpha=100.0)",
+      "mae": 1.2209411196899915,
+      "rmse": 2.6146129418297805,
+      "r2": 0.9837485019248771
+    },
+    {
+      "horizon_days": 60,
+      "model": "Baseline-Median",
+      "mae": 8.675628354578622,
+      "rmse": 18.17241234924336,
+      "r2": 0.5293356582647434
+    },
+    {
+      "horizon_days": 60,
+      "model": "Ridge(alpha=100.0)",
+      "mae": 1.2840090586221928,
+      "rmse": 2.5417786614420312,
+      "r2": 0.9845550099780984
+    },
+    {
+      "horizon_days": 90,
+      "model": "Baseline-Median",
+      "mae": 10.187272498636691,
+      "rmse": 20.01117980747517,
+      "r2": 0.4140802575272002
+    },
+    {
+      "horizon_days": 90,
+      "model": "Ridge(alpha=100.0)",
+      "mae": 1.2765882018006403,
+      "rmse": 2.459918671077197,
+      "r2": 0.9840004381930034
+    }
+  ]
+}

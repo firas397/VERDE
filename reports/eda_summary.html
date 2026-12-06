@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VERDE — Phase 1 EDA & Audit Summary</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem auto; max-width: 1100px; color: #1f2937; line-height: 1.5; }
+    h1, h2 { color: #0f5132; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.92rem; }
+    th, td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: left; }
+    th { background: #f3f4f6; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.85rem 1rem; }
+    img { max-width: 100%; border: 1px solid #e5e7eb; margin: 0.5rem 0 1.5rem 0; }
+  </style>
+</head>
+<body>
+  <h1>VERDE (GreenProof AI) — Phase 1 Audit & EDA Summary</h1>
+  <div class="grid">
+    <div class="card"><strong>Raw Shape</strong><br>59,926 rows × 109 cols</div>
+    <div class="card"><strong>Clean Shape</strong><br>59,926 rows × 108 cols</div>
+    <div class="card"><strong>Date Range</strong><br>2025-09-10 → 2026-11-18 (402 snapshots)</div>
+    <div class="card"><strong>Entities</strong><br>82 models / 62 API IDs / 8 companies / 6 hosts</div>
+  </div>
+
+  <h2>1. Duplicate Audit</h2>
+  <ul>
+    <li>Exact row duplicates: <strong>0</strong></li>
+    <li>Duplicate key groups on (SnapshotDate, Model, length): <strong>501</strong> (1020 rows)</li>
+    <li>Policy: <code>keep_distinct_variants_and_group_by_key_in_temporal_splits</code></li>
+  </ul>
+
+  <h2>2. Deterministic Physical Relations Verification</h2>
+  <ul>
+    <li><code>Carbon - CIF × Energy</code> max abs error: <strong>6.000e-09</strong></li>
+    <li><code>Water (Source) - WUE (Source) × Energy</code> max abs error: <strong>4.635e-08</strong></li>
+    <li><code>Water (Site) - WUE (Site) × Energy / PUE</code> max abs error: <strong>5.512e-09</strong></li>
+    <li><code>Water (Site &amp; Source) - (Site + Source)</code> max abs error: <strong>7.368e-08</strong></li>
+    <li>Missing <code>Mean Combined Energy (Wh)</code> rows: <strong>5</strong></li>
+  </ul>
+
+  <h2>3. Missingness by Variable Family (Clean Dataset)</h2>
+  <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>family</th>
+      <th>columns</th>
+      <th>mean_pct_missing_clean</th>
+      <th>max_pct_missing_clean</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Quality</td>
+      <td>22</td>
+      <td>48.26</td>
+      <td>100.00</td>
+    </tr>
+    <tr>
+      <td>Impact</td>
+      <td>30</td>
+      <td>0.01</td>
+      <td>0.01</td>
+    </tr>
+    <tr>
+      <td>Projection</td>
+      <td>27</td>
+      <td>0.01</td>
+      <td>0.01</td>
+    </tr>
+    <tr>
+      <td>Identification</td>
+      <td>10</td>
+      <td>0.00</td>
+      <td>0.00</td>
+    </tr>
+    <tr>
+      <td>Performance</td>
+      <td>11</td>
+      <td>0.00</td>
+      <td>0.00</td>
+    </tr>
+    <tr>
+      <td>Infrastructure</td>
+      <td>9</td>
+      <td>0.00</td>
+      <td>0.00</td>
+    </tr>
+  </tbody>
+</table>
+
+  <h2>4. Mean Combined Energy (Wh) by Prompt Length</h2>
+  <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>index</th>
+      <th>length</th>
+      <th>count</th>
+      <th>mean</th>
+      <th>median</th>
+      <th>std</th>
+      <th>min</th>
+      <th>max</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0</td>
+      <td>Extra Long</td>
+      <td>4473</td>
+      <td>10.2179</td>
+      <td>6.1673</td>
+      <td>10.1014</td>
+      <td>0.4737</td>
+      <td>54.4714</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>Long</td>
+      <td>22672</td>
+      <td>7.3616</td>
+      <td>4.9519</td>
+      <td>7.5720</td>
+      <td>0.2170</td>
+      <td>62.6070</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Medium</td>
+      <td>18848</td>
+      <td>4.7962</td>
+      <td>2.9668</td>
+      <td>5.8197</td>
+      <td>0.0939</td>
+      <td>51.3710</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Short</td>
+      <td>13928</td>
+      <td>2.7038</td>
+      <td>1.2360</td>
+      <td>4.3173</td>
+      <td>0.0424</td>
+      <td>37.8489</td>
+    </tr>
+  </tbody>
+</table>
+
+  <h2>5. Top Correlations with Mean Combined Energy (Wh) (Non-Causal)</h2>
+  <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Feature</th>
+      <th>Pearson r with Mean Combined Energy (Wh)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Energy Consumption of 1 Billion Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>Energy Consumption of 50 Billion Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>Household Energy Equiv. – 50B Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>University Energy Equiv. – 1B Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>Household Energy Equiv. – 1B Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>University Energy Equiv. – 50B Prompts (MWh)</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>Mean Max Energy (Wh)</td>
+      <td>0.9999</td>
+    </tr>
+    <tr>
+      <td>Mean Min Energy (Wh)</td>
+      <td>0.9999</td>
+    </tr>
+    <tr>
+      <td>Mean Min Water (Source, mL)</td>
+      <td>0.9731</td>
+    </tr>
+    <tr>
+      <td>Mean Combined Water (Source, mL)</td>
+      <td>0.9730</td>
+    </tr>
+    <tr>
+      <td>Mean Max Water (Source, mL)</td>
+      <td>0.9728</td>
+    </tr>
+    <tr>
+      <td>People Annual Drinking Water Equiv. – 100B Prompts (kL)</td>
+      <td>0.9667</td>
+    </tr>
+    <tr>
+      <td>People Annual Drinking Water Equiv. – 1B Prompts (kL)</td>
+      <td>0.9667</td>
+    </tr>
+    <tr>
+      <td>Water Consumption of 100 Billion Prompts (Kiloliter)</td>
+      <td>0.9667</td>
+    </tr>
+    <tr>
+      <td>Mean Combined Water (Site &amp; Source, mL)</td>
+      <td>0.9667</td>
+    </tr>
+  </tbody>
+</table>
+
+  <h2>6. Visual Distributions</h2>
+  <img src="figures/energy_by_length.png" alt="Energy by length">
+  <img src="figures/energy_by_company.png" alt="Energy by company">
+  <img src="figures/snapshot_coverage.png" alt="Snapshot coverage">
+  <img src="figures/energy_correlations.png" alt="Energy correlations">
+</body>
+</html>

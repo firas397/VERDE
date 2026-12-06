@@ -1,0 +1,110 @@
+column_name,family,available_in_clean,missing_raw,pct_missing_raw,missing_clean,pct_missing_clean,recommended_role
+Chatbot Arena,Quality,False,59540,99.3559,59926,100.0,exclude_empty
+APEX-Agents-AA,Quality,True,35406,59.0829,59833,99.8448,quality_metric
+HumanEval (Coding),Quality,True,53691,89.5955,54285,90.5867,quality_metric
+AIME 2024 (Competition Math),Quality,True,53353,89.0315,53791,89.7624,quality_metric
+Math 500 (Competition Math),Quality,True,53301,88.9447,53715,89.6356,quality_metric
+MMLU-Pro (Reasoning & Knowledge),Quality,True,46857,78.1914,47601,79.433,quality_metric
+MMMU-Pro (Visual Reasoning),Quality,True,13135,21.9187,35814,59.7637,quality_metric
+AA-OmniscienceNon-HallucinationRate,Quality,True,20792,34.6961,35800,59.7403,quality_metric
+GDPval-AA,Quality,True,20792,34.6961,33498,55.8989,quality_metric
+AA-OmniscienceAccuracy,Quality,True,20792,34.6961,28816,48.086,quality_metric
+ArtificialAnalysisOmniscience Index,Quality,True,14971,24.9825,25538,42.6159,quality_metric
+CritPt (Physics Reasoning),Quality,True,13135,21.9187,25118,41.915,quality_metric
+AIME 2025 (Competition Math),Quality,True,7723,12.8876,18063,30.1422,quality_metric
+Artificial Analysis Intelligence Index,Quality,True,15931,26.5845,15931,26.5845,quality_metric
+IFBench (Instruction Following),Quality,True,7723,12.8876,15591,26.0171,quality_metric
+Terminal-Bench Hard (Agentic Coding & Terminal Use),Quality,True,2018,3.3675,12557,20.9542,quality_metric
+AA-LCR (Long Context Reasoning),Quality,True,1865,3.1122,11197,18.6847,quality_metric
+𝜏²-Bench Telecom (Agentic Tool Use),Quality,True,1643,2.7417,10122,16.8908,quality_metric
+LiveCodeBench (Coding),Quality,True,7723,12.8876,9869,16.4686,quality_metric
+Humanity's Last Exam (Reasoning & Knowledge),Quality,True,7723,12.8876,9866,16.4636,quality_metric
+SciCode (Coding),Quality,True,7723,12.8876,9797,16.3485,quality_metric
+GPQA Diamond (Scientific Reasoning),Quality,True,7723,12.8876,9502,15.8562,quality_metric
+Atlantic Flight Equiv. – 100B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Atlantic Flight Equiv. – 1B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Atlantic Flight Equiv. – 50B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Carbon Emissions of 1 Billion Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Carbon Emissions of 100 Billion Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Carbon Emissions of 50 Billion Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Energy Consumption of 1 Billion Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Energy Consumption of 100 Billion Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Energy Consumption of 50 Billion Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Gasoline Car Equiv. – 100B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Gasoline Car Equiv. – 1B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Gasoline Car Equiv. – 50B Prompts (TonsCO2e),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Household Energy Equiv. – 100B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Household Energy Equiv. – 1B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Household Energy Equiv. – 50B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Mean Combined Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Mean Combined Energy (Wh),Impact,True,5,0.0083,5,0.0083,target_candidate
+"Mean Combined Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Combined Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Combined Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Mean Max Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Mean Max Energy (Wh),Impact,True,5,0.0083,5,0.0083,leakage_risk_energy
+"Mean Max Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Max Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Max Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Mean Min Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Mean Min Energy (Wh),Impact,True,5,0.0083,5,0.0083,leakage_risk_energy
+"Mean Min Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Min Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Mean Min Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Olympic Swimming Pools Equiv. – 100B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Olympic Swimming Pools Equiv. – 1B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Olympic Swimming Pools Equiv. – 50B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+People Annual Drinking Water Equiv. – 100B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+People Annual Drinking Water Equiv. – 1B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+People Annual Drinking Water Equiv. – 50B Prompts (kL),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Std Combined Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Std Combined Energy (Wh),Impact,True,5,0.0083,5,0.0083,leakage_risk_energy
+"Std Combined Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Combined Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Combined Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Std Max Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Std Max Energy (Wh),Impact,True,5,0.0083,5,0.0083,leakage_risk_energy
+"Std Max Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Max Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Max Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Std Min Carbon (gCO2e),Impact,True,5,0.0083,5,0.0083,derived_deterministic
+Std Min Energy (Wh),Impact,True,5,0.0083,5,0.0083,leakage_risk_energy
+"Std Min Water (Site & Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Min Water (Site, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+"Std Min Water (Source, mL)",Impact,True,5,0.0083,5,0.0083,derived_deterministic
+University Energy Equiv. – 100B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+University Energy Equiv. – 1B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+University Energy Equiv. – 50B Prompts (MWh),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Water Consumption of 1 Billion Prompts (Kiloliter),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Water Consumption of 100 Billion Prompts (Kiloliter),Projection,True,5,0.0083,5,0.0083,exclude_projection
+Water Consumption of 50 Billion Prompts (Kiloliter),Projection,True,5,0.0083,5,0.0083,exclude_projection
+API ID,Identification,True,0,0.0,0,0.0,identifier
+CIF,Infrastructure,True,0,0.0,0,0.0,infra_factor
+Company,Identification,True,0,0.0,0,0.0,feature
+ContextWindow,Identification,True,0,0.0,0,0.0,feature
+First AnswerToken (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+GPUs Power Draw,Infrastructure,True,0,0.0,0,0.0,leakage_risk_energy
+Hardware,Identification,True,0,0.0,0,0.0,feature
+Host,Identification,True,0,0.0,0,0.0,feature
+Max GPU Power Utilization,Infrastructure,True,0,0.0,0,0.0,leakage_risk_energy
+MedianFirst Chunk (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+MedianTokens/s,Performance,True,0,0.0,0,0.0,leakage_risk_energy
+Min GPU Power Utilization,Infrastructure,True,0,0.0,0,0.0,leakage_risk_energy
+Model,Identification,True,0,0.0,0,0.0,identifier
+Non-GPU Power Utilization,Infrastructure,True,0,0.0,0,0.0,leakage_risk_energy
+Non-GPUs Power Draw,Infrastructure,True,0,0.0,0,0.0,leakage_risk_energy
+P25First Chunk (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+P25Tokens/s,Performance,True,0,0.0,0,0.0,leakage_risk_energy
+P5First Chunk (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+P5Tokens/s,Performance,True,0,0.0,0,0.0,leakage_risk_energy
+P75First Chunk (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+P75Tokens/s,Performance,True,0,0.0,0,0.0,leakage_risk_energy
+P95First Chunk (s),Performance,True,0,0.0,0,0.0,target_or_leakage_risk
+P95Tokens/s,Performance,True,0,0.0,0,0.0,leakage_risk_energy
+PUE,Infrastructure,True,0,0.0,0,0.0,infra_factor
+Query Length,Identification,True,0,0.0,0,0.0,feature
+Size,Identification,True,0,0.0,0,0.0,feature
+SnapshotDate,Identification,True,0,0.0,0,0.0,identifier_time
+WUE (Site),Infrastructure,True,0,0.0,0,0.0,infra_factor
+WUE (Source),Infrastructure,True,0,0.0,0,0.0,infra_factor
+length,Identification,True,0,0.0,0,0.0,feature

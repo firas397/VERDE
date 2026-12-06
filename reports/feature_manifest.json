@@ -1,0 +1,65 @@
+{
+  "input_rows": 59926,
+  "output_rows": 59921,
+  "dropped_missing_target_rows": 5,
+  "target_col": "Mean Combined Energy (Wh)",
+  "static_feature_count": 19,
+  "full_causal_feature_count": 30,
+  "categorical_features": [
+    "Model",
+    "API ID",
+    "Company",
+    "Size",
+    "Hardware",
+    "Host",
+    "length"
+  ],
+  "numeric_metadata_features": [
+    "Query Length",
+    "ContextWindow"
+  ],
+  "engineered_static_features": [
+    "size_ordinal",
+    "length_ordinal",
+    "log_query_length",
+    "log_context_window",
+    "query_to_context_ratio",
+    "reasoning_effort_ordinal",
+    "is_reasoning_family",
+    "is_latency_optimized",
+    "snapshot_dayofweek",
+    "snapshot_month"
+  ],
+  "causal_lag_features": [
+    "has_prior_obs_model_len",
+    "prior_obs_count_model_len",
+    "days_since_last_obs_model_len",
+    "last_energy_model_len",
+    "expanding_mean_energy_model_len",
+    "rolling5_mean_energy_model_len",
+    "last_ttft_model_len",
+    "expanding_mean_ttft_model_len",
+    "rolling5_mean_ttft_model_len",
+    "last_tps_model_len",
+    "last_intel_index_model_len"
+  ],
+  "forbidden_leakage_columns_excluded": 46,
+  "chronological_splits": {
+    "train": {
+      "start": "2025-09-10",
+      "end": "2026-05-16",
+      "rows": 41866
+    },
+    "val": {
+      "start": "2026-05-17",
+      "end": "2026-08-02",
+      "rows": 9049
+    },
+    "test": {
+      "start": "2026-08-03",
+      "end": "2026-11-18",
+      "rows": 9006
+    }
+  },
+  "cold_start_rows_without_prior_obs": 305
+}
